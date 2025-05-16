@@ -1,0 +1,28 @@
+from .enricher_base import EnricherBase
+from openfe import OpenFE, tree_to_formula, transform
+
+class EnricherOpenFE(EnricherBase):
+    
+    def __init__(self, config_path: str) -> None:
+        super().__init__(config_path=config_path)
+        self.ofe = OpenFE()
+
+        """ Parameters """
+        self.n_jobs = 4
+
+    def enrich(self) -> None:
+        assert self.data_hot is not None, "data_hot is None. Please call data_init() first."
+        assert self.data_test is not None, "data_test is None. Please call data_init() first."
+        assert self.target in self.data_hot.columns, f"Target {self.target} not in data_hot columns."
+
+        train_x = self.data_hot.drop(columns=[self.target])
+        train_y = self.data_hot[self.target]
+
+        self.ofe.fit(data=train_x, label=train_y, n_jobs=self.n_jobs)
+
+        self.data_hot_aug, self.data_test_aug = \
+            transform(self.data_hot, self.data_test,
+                      self.ofe.new_features_list[:self.selection_budget], 
+                      n_jobs=self.n_jobs)
+
+    
