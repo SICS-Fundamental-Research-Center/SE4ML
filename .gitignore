@@ -1,4 +1,4 @@
-baselines/*
+baselines
 data
 src/enricher/eval
 
