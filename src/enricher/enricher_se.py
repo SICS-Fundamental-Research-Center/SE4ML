@@ -1,3 +1,5 @@
+#!/usr/bin/env python3
+
 from .enricher_base import EnricherBase
 
 class EnricherSE(EnricherBase):

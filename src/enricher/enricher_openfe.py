@@ -1,3 +1,5 @@
+#!/usr/bin/env python3
+
 from .enricher_base import EnricherBase
 from openfe import OpenFE, tree_to_formula, transform
 
