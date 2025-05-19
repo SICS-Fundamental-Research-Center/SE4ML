@@ -26,5 +26,3 @@ class EnricherOpenFE(EnricherBase):
             transform(self.data_hot, self.data_test,
                       self.ofe.new_features_list[:self.selection_budget], 
                       n_jobs=self.n_jobs)
-
-    

@@ -1,6 +1,7 @@
 baselines
 data
 src/enricher/eval
+AutogluonModels
 
 # Byte-compiled / optimized / DLL files
 __pycache__/
