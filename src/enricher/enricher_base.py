@@ -33,7 +33,8 @@ class EnricherBase:
         self.auto_clean = self.config.get("AUTOCLEAN")
 
         self.PROJECT_ROOT = Path(__file__).resolve().parent.parent.parent
-        self.data_path = os.path.join(self.PROJECT_ROOT, "data", self.dataset, "main.csv")
+        self.data_home = os.path.join(self.PROJECT_ROOT, "data", self.dataset)
+        self.data_path = os.path.join(self.data_home, "main.csv")
 
         self.data, self.data_hot, self.data_test = None, None, None
         self.data_hot_aug, self.data_test_aug = None, None
