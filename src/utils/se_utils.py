@@ -5,28 +5,49 @@ import pandas as pd
 import numpy as np
 from autogluon.tabular import TabularPredictor
 import openai
-
+import logging
 import warnings
+
 warnings.filterwarnings("ignore")
+logger = logging.getLogger(__name__)
 
-def get_representative_data(data_hot: pd.DataFrame, data_test: pd.DataFrame, 
-                            eval_metric: str, target: str, 
-                            temperature: float, random_seed: int) -> list:
-    # TODO: Specify the model used by the predictor.
-    downstream_model = 'XGBoost'
 
-    assert target in data_hot.columns, f"Target {target} not in data columns."
+def sample_data_gen(hot_data: pd.DataFrame, dataset_name: str,
+                    sampled_data_path: str, project_root: str,
+                    eval_metric: str, downstream_model: str,
+                    downstream_model_shortname: str,
+                    target: str, temperature: float, 
+                    random_seed: int) -> pd.DataFrame:
+    
+    if os.path.exists(sampled_data_path):
+        logger.info(f"Loading sampled data from {sampled_data_path}")
+        return pd.read_csv(sampled_data_path)
 
-    predictor = TabularPredictor(label=target, eval_metric=eval_metric).fit(data_hot)
-    predict_probs = predictor.predict_proba_multi(data_hot)
-    predict_prob = predict_probs[downstream_model]
+    assert target in hot_data.columns, f"Target {target} not in data columns."
+
+    task_spec = f"{dataset_name}-{eval_metric}-{downstream_model}-{temperature}-{random_seed}"
+    
+    # Train or load the predictor.
+    if os.path.exists(os.path.join(project_root, f"src/AutogluonModels/{task_spec}")):
+        logger.info(f"Loading predictor from {task_spec}")
+        predictor = TabularPredictor.load(
+            os.path.join(project_root, f"src/AutogluonModels/{task_spec}"))
+    else:
+        predictor = TabularPredictor(
+            label=target, 
+            eval_metric=eval_metric,
+            path=os.path.join(project_root, f"src/AutogluonModels/{task_spec}")).fit(
+                train_data=hot_data,
+                hyperparameters={downstream_model_shortname: {}})
+
+    # Compute the prediction probabilities.
+    predict_prob = predictor.predict_proba(data=hot_data, model=downstream_model)
     
     # Preprocessing: remove 0s to avoid log(0) errors.
-    epsilon = 1e-2
-    predict_prob = predict_prob.replace(0, epsilon)
+    predict_prob = predict_prob.replace(0, 1e-2)
 
     # Append the class label to the prediction probabilities.
-    predict_prob["class"] = data_hot[target]
+    predict_prob["class"] = hot_data[target]
 
     # Compute the cross-entropy loss for each tuple.
     predict_prob["loss"] = predict_prob.apply(
@@ -35,16 +56,20 @@ def get_representative_data(data_hot: pd.DataFrame, data_test: pd.DataFrame,
     # Weighted softmax.
     predict_prob["loss"] *= temperature
     predict_prob["softmax_loss"] =  np.exp(predict_prob["loss"]) / \
-            np.sum(np.exp(predict_prob["l oss"]))
+            np.sum(np.exp(predict_prob["loss"]))
 
     # Accept-reject sampling.
     np.random.seed(random_seed)
-    random_indicators = np.random.rand(len(data_hot))
+    random_indicators = np.random.rand(len(hot_data))
     random_indicators /= random_indicators.sum()
     tuple_probs = predict_prob["softmax_loss"].to_numpy()
     accept_vec = random_indicators < tuple_probs
 
-    return data_hot[accept_vec]
+    sampled_data = hot_data[accept_vec]
+    logger.info(f"Saving sampled data to {sampled_data_path}")
+    sampled_data.to_csv(sampled_data_path, index=False)
+
+    return sampled_data
 
 
 def chat(prompt: str, model: str, api_key: str, model_base_url: str) -> str:
@@ -66,7 +91,7 @@ def apply_feature_lambdas(df: pd.DataFrame, feature_specs: list) -> pd.DataFrame
         lambda_str = spec.get("lambda")
 
         if not name or not lambda_str:
-            print(f"Skipping invalid spec: {spec}")
+            logger.warning(f"Skipping invalid spec: {spec}")
             continue
         
         try:
@@ -79,13 +104,15 @@ def apply_feature_lambdas(df: pd.DataFrame, feature_specs: list) -> pd.DataFrame
             # If the result is a valid Series, assign it to the result_df
             if isinstance(result, pd.Series):
                 result_df[name] = result
-                print(f"[Info] Feature '{name}' added successfully.")
+                logger.info(f"Feature '{name}' added successfully.")
             else:
-                print(f"[Warning] Feature '{name}' did not return a Series.")
+                logger.warning(f"Feature '{name}' did not return a Series.")
         
         except Exception as e:
-            print(f"[Error] Failed to compute feature '{name}': {e}")
+            logger.warning(f"Failed to compute feature '{name}': {e}")
             continue
     
     return result_df
+
+
 

@@ -29,6 +29,7 @@ class EnricherBase:
         assert 0 <= self.valid_ratio <= 1, f"Invalid valid ratio: {self.valid_ratio}"
         self.random_seed = self.config.get("RANDOM_SEED")
         self.eval_metric = self.config.get("EVAL_METRIC")
+        self.downstream_model = self.config.get("DOWNSTREAM_MODEL")
 
         self.auto_clean = self.config.get("AUTOCLEAN")
 

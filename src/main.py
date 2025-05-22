@@ -3,8 +3,15 @@
 import os
 import yaml
 from pathlib import Path
-
+import logging
 from utils import exp_utils
+
+logging.basicConfig(
+    level=logging.INFO,
+    format= '[%(asctime)s] {%(pathname)s:%(lineno)d} %(levelname)s - %(message)s',
+    datefmt='%H:%M:%S')
+logger = logging.getLogger(__name__)
+
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 SE_ROOT = os.path.join(PROJECT_ROOT, "src")
