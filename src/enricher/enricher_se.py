@@ -5,7 +5,7 @@ import yaml
 import json
 import logging
 from .enricher_base import EnricherBase
-from utils import se_utils, prompts
+from utils import se_utils
 
 logger = logging.getLogger(__name__)
 
@@ -20,13 +20,17 @@ class EnricherSE(EnricherBase):
             self.config = yaml.safe_load(config_file)
         self.sampling_temperature = self.config.get("SAMPLING_TEMPERATURE")
         self.aggregation_lower_bar = self.config.get("AGGREGATION_LOWER_BAR")
-        self.model = self.config.get("MODEL")
-        self.model_base_url = self.config.get("MODEL_POOL").get(self.model).get("BASE_URL")
-        self.api_key_envir = self.config.get("MODEL_POOL").get(self.model).get("API_KEY_ENVIR")
+        self.llm_model = self.config.get("LLM_MODEL")
+        self.llm_model_base_url = self.config.get("LLM_MODEL_POOL") \
+                                             .get(self.llm_model) \
+                                             .get("BASE_URL")
+        self.api_key_envir = self.config.get("LLM_MODEL_POOL") \
+                                        .get(self.llm_model) \
+                                        .get("API_KEY_ENVIR")
         self.api_key = os.environ.get(self.api_key_envir)
         assert self.api_key is not None, f"Environment variable {self.api_key_envir} not set."
 
-        self.downstream_model_shortname_dict = {
+        self.ml_model_shortname_dict = {
             "XGBoost": "XGB",
         }
 
@@ -35,18 +39,40 @@ class EnricherSE(EnricherBase):
         self.feature_generation()
 
     def feature_generation(self) -> None:
+        generation_tmp_home = os.path.join(self.data_home, "generation")
+        ml_model_home = os.path.join(self.PROJECT_ROOT, "src/AutogluonModels")
+
         # Biased sampling.
         sampled_set = se_utils.sample_data_gen(
-            hot_data=self.data_hot, dataset_name=self.dataset,
-            sampled_data_path=os.path.join(self.data_home, "sampled_set_gen.csv"), 
-            project_root=self.PROJECT_ROOT, eval_metric=self.eval_metric, 
-            target=self.target, downstream_model=self.downstream_model,
-            downstream_model_shortname=self.downstream_model_shortname_dict.get(self.downstream_model),
-            temperature=self.sampling_temperature, random_seed=self.random_seed)
+            hot_data=self.data_hot, 
+            dataset_name=self.dataset,
+            generation_tmp_home=generation_tmp_home,
+            ml_model_home=ml_model_home,
+            eval_metric=self.eval_metric, 
+            target=self.target, 
+            ml_model=self.ml_model,
+            ml_model_shortname=self.ml_model_shortname_dict.get(self.ml_model),
+            temperature=self.sampling_temperature, 
+            random_seed=self.random_seed
+        )
 
         # TODO: External feature extraction.
 
-        # # Feature aggregation.
+        # Feature aggregation.
+        agg_ops = se_utils.get_aggregation_operators(
+            meta_data_path=os.path.join(self.data_home, "meta.json"),
+            sampled_data=sampled_set,
+            generation_tmp_home=generation_tmp_home,
+            target=self.target,
+            aggregation_lower_bar=self.aggregation_lower_bar,
+            llm=self.llm_model,
+            api_key=self.api_key,
+            model_base_url=self.llm_model_base_url
+        )
+        aggregated_data = se_utils.transform(
+            df=self.data_hot, feature_specs=agg_ops, generation_tmp_home=generation_tmp_home)
+
+
         # with open(os.path.join(self.data_home, "sampled_set.csv"), "r", encoding="utf-8") as f:
         #     data_samples = f.read()
         # with open(os.path.join(self.data_home, "meta.json"), "r", encoding="utf-8") as f:
@@ -61,7 +87,7 @@ class EnricherSE(EnricherBase):
         #     min_length=self.aggregation_lower_bar,
         #     domain=str(agg_columns),
         # )
-        # resp = se_utils.chat(agg_prompt, self.model, self.api_key, self.model_base_url)
+        # resp = common.chat(agg_prompt, self.model, self.api_key, self.model_base_url)
         # with open(os.path.join(self.data_home, "agg_operators.json"), "w", encoding="utf-8") as f:
         #     f.write(resp.choices[0].message.content)
         

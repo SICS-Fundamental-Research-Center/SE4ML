@@ -1,0 +1,21 @@
+clean_ml:
+	@echo "Cleaning up saved ML models..."
+	rm -rf src/AutogluonModels
+
+clean_llm:
+	@echo "Cleaning up LLM cache..."
+	rm -rf data/*/llm_cache
+
+clean_gen:
+	@echo "Cleaning up intermediate results for the generation phase..."
+	rm -rf data/*/generation
+
+clean_sel:
+	@echo "Cleaning up intermediate results for the selection phase..."
+	rm -rf data/*/selection
+
+clean: clean_ml clean_llm clean_gen clean_sel
+	@echo "Cleaned up all generated files."
+	
+
+.PHONY: clean_ml clean_llm clean_gen clean_sel clean
