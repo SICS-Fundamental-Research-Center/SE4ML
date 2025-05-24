@@ -18,6 +18,8 @@ class EnricherSE(EnricherBase):
         self.config_path = config_path
         with open(self.config_path, "r") as config_file:
             self.config = yaml.safe_load(config_file)
+        self.selection_budget = self.config.get("SELECTION_BUDGET")
+        self.prefiltering_epsilon = self.config.get("PREFIILTERING_EPSILON")
         self.sampling_temperature = self.config.get("SAMPLING_TEMPERATURE")
         self.aggregation_lower_bar = self.config.get("AGGREGATION_LOWER_BAR")
         self.llm_model = self.config.get("LLM_MODEL")
@@ -34,13 +36,21 @@ class EnricherSE(EnricherBase):
             "XGBoost": "XGB",
         }
 
+        self.qualified_candidates = []
+        self.qualified_aug_data = None
+
 
     def enrich(self) -> None:
         self.feature_generation()
+        self.feature_selection()
+
 
     def feature_generation(self) -> None:
         generation_tmp_home = os.path.join(self.data_home, "generation")
         ml_model_home = os.path.join(self.PROJECT_ROOT, "src/AutogluonModels")
+
+        base_features = self.data_hot.columns.tolist()
+        cand_features = []
 
         # Biased sampling.
         sampled_set = se_utils.sample_data_gen(
@@ -69,38 +79,32 @@ class EnricherSE(EnricherBase):
             api_key=self.api_key,
             model_base_url=self.llm_model_base_url
         )
-        aggregated_data = se_utils.transform(
-            df=self.data_hot, feature_specs=agg_ops, generation_tmp_home=generation_tmp_home)
+        (self.qualified_aggregated_data, agg_feats) = se_utils.transform(
+            df=self.data_hot, feature_specs=agg_ops, 
+            generation_tmp_home=generation_tmp_home
+        )
+        cand_features.extend(agg_feats)
 
-
-        # with open(os.path.join(self.data_home, "sampled_set.csv"), "r", encoding="utf-8") as f:
-        #     data_samples = f.read()
-        # with open(os.path.join(self.data_home, "meta.json"), "r", encoding="utf-8") as f:
-        #     metadata = f.read()
+        # Feature prefiltering.
+        qualified_candidates = se_utils.perfilter(
+            df=self.qualified_aggregated_data,
+            base_features=base_features,
+            cand_features=cand_features,
+            target=self.target,
+            selection_budget=self.selection_budget,
+            epsilon=self.prefiltering_epsilon,
+        )
+        self.qualified_aggregated_data.drop(
+            columns=list(set(cand_features) - set(qualified_candidates)), inplace=True)
+        self.qualified_candidates = qualified_candidates
         
-        # agg_columns = self.data_hot.columns.tolist().remove(self.target)
-
-        # agg_prompt = prompts.PROMPTS["FEAT_AGG"].format(
-        #     metadata=metadata,
-        #     data_samples=data_samples,
-        #     target=self.target,
-        #     min_length=self.aggregation_lower_bar,
-        #     domain=str(agg_columns),
-        # )
-        # resp = common.chat(agg_prompt, self.model, self.api_key, self.model_base_url)
-        # with open(os.path.join(self.data_home, "agg_operators.json"), "w", encoding="utf-8") as f:
-        #     f.write(resp.choices[0].message.content)
-        
-        # with open(os.path.join(self.data_home, "agg_operators.json"), "r", encoding="utf-8") as f:
-        #     agg_operators = json.load(f)
-        
-        # aggregated_data = se_utils.apply_feature_lambdas(df=self.data_hot, feature_specs=agg_operators)
-        # aggregated_data.to_csv(os.path.join(self.data_home, "agg_data.csv"), index=False)
-
-        # TODO: Feature prefiltering.
 
     def feature_selection(self) -> None:
-        pass
+        assert len(self.qualified_candidates) > self.selection_budget, (
+            f"The number of qualified candidates {len(self.qualified_candidates)} "
+            f"is less than the selection budget {self.selection_budget}."
+        )
+
 
     def data_population(self) -> None:
         pass

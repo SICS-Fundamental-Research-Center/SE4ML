@@ -5,6 +5,9 @@ import json
 import pandas as pd
 import numpy as np
 from autogluon.tabular import TabularPredictor
+from sklearn.metrics import mutual_info_score
+from sklearn.feature_selection import mutual_info_classif
+from sklearn.feature_selection import mutual_info_regression
 from . import prompts, common
 import logging
 import warnings
@@ -23,6 +26,7 @@ def sample_data_gen(hot_data: pd.DataFrame,
                     target: str, 
                     temperature: float, 
                     random_seed: int) -> pd.DataFrame:
+    logger.info("Starting data generation...")
 
     assert target in hot_data.columns, f"Target {target} not in data columns."
     
@@ -89,6 +93,8 @@ def get_aggregation_operators(meta_data_path: str,
                               llm: str,
                               api_key: str,
                               model_base_url: str) -> list:
+    logger.info("Starting feature aggregation...")
+    
     # Load the LLM cache if it exists.
     agg_operations_file = f"agg_operations-{llm}-{aggregation_lower_bar}.json"
     if os.path.exists(os.path.join(generation_tmp_home, agg_operations_file)):
@@ -130,9 +136,10 @@ def get_aggregation_operators(meta_data_path: str,
 
 def transform(df: pd.DataFrame, 
               feature_specs: list,
-              generation_tmp_home: str) -> pd.DataFrame:
+              generation_tmp_home: str) -> (pd.DataFrame, list):
 
     result_df = df.copy()
+    new_features = []
 
     # Transform for each feature spec.
     for spec in feature_specs:
@@ -153,6 +160,7 @@ def transform(df: pd.DataFrame,
             # If the result is a valid Series, assign it to the result_df
             if isinstance(result, pd.Series):
                 result_df[name] = result
+                new_features.append(name)
                 logger.info(f"Feature '{name}' added successfully.")
             else:
                 logger.warning(f"Feature '{name}' did not return a Series.")
@@ -166,4 +174,131 @@ def transform(df: pd.DataFrame,
         os.makedirs(generation_tmp_home)
     result_df.to_csv(os.path.join(generation_tmp_home, "agg_data.csv"), index=False)
     
-    return result_df
+    return result_df, new_features
+
+
+def compute_mi(df: pd.DataFrame,
+               feature: str,
+               target: str) -> float:
+
+    def mi_cat_cat(cat_x: pd.Series, cat_y: pd.Series) -> float:
+        return mutual_info_score(cat_x.astype("category").cat.codes, 
+                                 cat_y.astype("category").cat.codes)
+    
+    def mi_num_cat(num_x: pd.Series, cat_y: pd.Series) -> float:
+        return mutual_info_classif(
+            num_x.values.reshape(-1, 1),
+            cat_y.astype("category").cat.codes,
+            discrete_features=False  # feature is numerical
+        )[0]
+
+    def mi_num_num(num_x: pd.Series, num_y: pd.Series) -> float:
+        return mutual_info_regression(
+            num_x.values.reshape(-1, 1), 
+            num_y.values, 
+            discrete_features=False
+        )[0]
+
+    assert feature in df.columns, f"Feature {feature} not in data columns."
+    assert target in df.columns, f"Target {target} not in data columns."
+
+
+    # Determine the type of variables.
+    feature_type, target_type = "cat", "cat"
+    if pd.api.types.is_numeric_dtype(df[feature]):
+        n_unique = df[feature].nunique(dropna=False)
+        # TODO: The determination of categorical variables is hardcoded here.
+        if n_unique >= 20 and n_unique / len(df) >= 0.05:
+            feature_type = "num"
+    if pd.api.types.is_numeric_dtype(df[target]):
+        n_unique = df[target].nunique(dropna=False)
+        # TODO: The determination of categorical variables is hardcoded here.
+        if n_unique >= 20 and n_unique / len(df) >= 0.05:
+            target_type = "num"
+    
+    
+    # Compute the mutual information.
+    if feature_type == "cat" and target_type == "cat":
+        return mi_cat_cat(df[feature], df[target])
+    elif feature_type == "num" and target_type == "num":
+        return mi_num_num(df[feature], df[target])
+    elif feature_type == "num" and target_type == "cat":
+        return mi_num_cat(df[feature], df[target])
+    elif feature_type == "cat" and target_type == "num":
+        return mi_num_cat(df[target], df[feature])
+    else:
+        raise ValueError(f"Unsupported feature/target types: {feature_type}, {target_type}")
+        
+
+def compute_cmi(df: pd.DataFrame, 
+                feature: str,
+                target: str,
+                cond: list) -> float:
+
+    """
+    CMI(feature; target | cond) :=
+        MI(feature; target) - 
+        1/|cond| * sum_{c in cond} MI(feature; c)
+
+    This is an approximation and can be negative.
+    """
+
+    cmi = compute_mi(df=df, feature=feature, target=target)
+    bias = 0
+    for c in cond:
+        bias += compute_mi(df=df, feature=feature, target=c)
+    bias /= len(cond)
+    cmi -= bias
+
+    return cmi
+
+def perfilter(df: pd.DataFrame,
+              base_features: list,
+              cand_features: list,
+              target: str,
+              selection_budget: int,
+              epsilon: int) -> list:
+    logger.info("Starting feature prefiltering...")
+
+    assert len(cand_features) >= selection_budget, \
+        f"Number of candidate features {len(cand_features)} should be greater than selection budget {selection_budget}."
+    assert target in df.columns, f"Target {target} not in data columns."
+
+    qualified_features = []
+    top_m_cmis = []
+    top_m_avg_cmi = None
+
+    while True:
+        # Compute the candidate with the highest CMI with the target.
+        highest_cmi, best_feat = -np.inf, None
+        for feat in cand_features:
+            cond = base_features + qualified_features
+            cmi = compute_cmi(df=df, feature=feat, target=target, cond=cond)
+            if cmi > highest_cmi:
+                highest_cmi = cmi
+                best_feat = feat
+        assert best_feat is not None, "No candidate feature found."
+
+        if len(qualified_features) <= selection_budget:
+            # Select the greatest feature.
+            qualified_features.append(best_feat)
+            top_m_cmis.append(highest_cmi)
+            cand_features.remove(best_feat)
+            logger.info(f"Picked candidate feature: {best_feat}, CMI: {highest_cmi}")
+
+            # Compute the average CMI of the top m features.
+            if len(top_m_cmis) == selection_budget:
+                top_m_avg_cmi = np.mean(top_m_cmis)
+            continue
+        
+        # When the selection budget is reached, check the return condition.
+        if highest_cmi >= top_m_avg_cmi / epsilon:
+            qualified_features.append(best_feat)
+            cand_features.remove(best_feat)
+            logger.info(f"Selected candidate feature: {best_feat}, CMI: {highest_cmi}")
+        else:
+            logger.info(f"Prefiltering terminated with qualified features: {str(qualified_features)}")
+            break
+
+    # Return the selected candidate features
+    return qualified_features
