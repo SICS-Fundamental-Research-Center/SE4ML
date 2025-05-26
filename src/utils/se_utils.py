@@ -16,6 +16,10 @@ warnings.filterwarnings("ignore")
 logger = logging.getLogger(__name__)
 
 
+"""
+Generation phase:
+"""
+
 def sample_data_gen(hot_data: pd.DataFrame, 
                     dataset_name: str,
                     generation_tmp_home: str,
@@ -302,3 +306,68 @@ def perfilter(df: pd.DataFrame,
 
     # Return the selected candidate features
     return qualified_features
+
+
+"""
+Selection phase:
+"""
+
+def sample_data_sel(hot_data: pd.DataFrame, 
+                    loss_table: pd.DataFrame,
+                    random_seed: int,
+                    temperature: float,
+                    max_sample_size: int,
+                    iter_num: int,
+                    selection_tmp_home: str) -> pd.DataFrame:
+    """
+    The loss_table is either None or a DataFrame with 
+      the loss of each tuple in each evaluation round.
+
+    The loss_table contains two columns:
+      - loss: the current round loss.
+      - avg: the average loss across all previous rounds.
+    """
+    
+    # Accept-reject sampling.
+    np.random.seed(random_seed)
+    random_indicators = np.random.rand(len(hot_data))
+    random_indicators /= random_indicators.sum()
+    loss = None
+    sampled_data_path = os.path.join(selection_tmp_home, f"sampled_{iter_num}.csv")
+
+    if loss_table is None:
+        logger.info(
+            "Employ uniform sampling since the loss table is"
+            "not yet initialized.")
+        loss = np.full(len(hot_data), 1 / len(hot_data))
+    else:
+        """
+        p(t) := (exp(l_i(t) + AVG(l(t)))) /
+                sum_{t' in D} exp(l_i(t') + AVG(l(t')))
+        """
+        # Compute softmax loss.
+        loss_table['score'] = np.exp(temperature * (loss_table['loss'] + loss_table['avg']))
+        sum_score = loss_table['score'].sum()
+        loss = loss_table['score'] / sum_score
+
+        # Update average loss.
+        loss_table['avg'] = \
+            (loss_table['avg'] * (iter_num - 1) + loss_table['loss']) / iter_num
+    
+
+    accept_vec = random_indicators < loss
+
+    # Save sampled data.
+    if not os.path.exists(selection_tmp_home):
+        os.makedirs(selection_tmp_home)
+    sampled_data = hot_data[accept_vec]
+
+    # Clip the sampled data to fit the max sample size.
+    if len(sampled_data) > max_sample_size:
+        sampled_data = sampled_data.sample(n=max_sample_size, random_state=random_seed)
+
+    logger.info(f"Saving sampled data to {sampled_data_path}")
+    sampled_data.to_csv(sampled_data_path, index=False)
+
+    return sampled_data
+
