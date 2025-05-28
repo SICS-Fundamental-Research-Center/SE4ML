@@ -38,13 +38,17 @@ class EnricherSE(EnricherBase):
         self.aggregation_lower_bar = self.config.get("AGGREGATION_LOWER_BAR")
         self.sampling_temperature = self.config.get("SAMPLING_TEMPERATURE")
         self.prefiltering_epsilon = self.config.get("PREFIILTERING_EPSILON")
+        self.n_random_forest_estimators = self.config.get("N_RANDOM_FOREST_ESTIMATORS")
         self.generation_tmp_home = os.path.join(self.data_home, "generation")
         self.ml_model_home = os.path.join(self.PROJECT_ROOT, "src/AutogluonModels")
         self.qualified_candidates = []
         self.qualified_aug_data = None
 
         # Selection phase
-        self.suggestion_budget = self.config.get("SUGGESTION_BUDGET")
+        self.random_forest_suggestion_budget = \
+            self.config.get("RANDOM_FOREST_SUGGESTION_BUDGET")
+        self.llm_suggestion_budget = \
+            self.config.get("LLM_SUGGESTION_BUDGET")
         self.num_folds = self.config.get("NUM_FOLDS")
         self.max_sample_size = self.config.get("MAX_SAMPLE_SIZE")
         self.selection_tmp_home = os.path.join(self.data_home, "selection")
@@ -86,7 +90,8 @@ class EnricherSE(EnricherBase):
             aggregation_lower_bar=self.aggregation_lower_bar,
             llm=self.llm_model,
             api_key=self.api_key,
-            model_base_url=self.llm_model_base_url
+            model_base_url=self.llm_model_base_url,
+            random_seed=self.random_seed
         )
         (self.qualified_aug_data, agg_feats) = se_utils.transform(
             df=self.data_hot, feature_specs=agg_ops, 
@@ -130,13 +135,13 @@ class EnricherSE(EnricherBase):
             f"is less than the selection budget {self.selection_budget}."
         )
 
-        selected_feats, iter_num = [], 0
+        base_feats, selected_feats, iter_num = self.data_hot.columns.tolist(), [], 0
 
         # Iteratively select features until the selection budget is met.
         while len(selected_feats) < self.selection_budget:
 
             sampled_set = se_utils.sample_data_sel(
-                hot_data=self.data_hot,
+                hot_data=self.qualified_aug_data,
                 loss_table=self.loss_table,
                 random_seed=self.random_seed,
                 temperature=1,
@@ -144,6 +149,24 @@ class EnricherSE(EnricherBase):
                 iter_num=iter_num,
                 selection_tmp_home=self.selection_tmp_home,
             )
+
+            # TODO: Feature suggestion.
+            suggested_feats = se_utils.feature_suggestion(
+                data_sample=sampled_set,
+                candidate_fests=self.qualified_candidates,
+                target=self.target,
+                random_seed=self.random_seed,
+                n_random_forest_estimators=self.n_random_forest_estimators,
+                random_forest_budget=self.random_forest_suggestion_budget,
+                llm_budget=self.llm_suggestion_budget,
+                llm=self.llm_model,
+                api_key=self.api_key,
+                model_base_url=self.llm_model_base_url,
+            )
+
+            # TODO: Dataset split.
+
+            # TODO: Monolithic selection.
 
             # For testing, we just eval the first round.
             break

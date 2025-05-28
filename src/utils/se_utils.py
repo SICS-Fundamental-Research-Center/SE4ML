@@ -8,6 +8,12 @@ from autogluon.tabular import TabularPredictor
 from sklearn.metrics import mutual_info_score
 from sklearn.feature_selection import mutual_info_classif
 from sklearn.feature_selection import mutual_info_regression
+from sklearn.ensemble import RandomForestClassifier
+from sklearn.model_selection import train_test_split
+from sklearn.compose import make_column_selector as selector
+from sklearn.compose import ColumnTransformer
+from sklearn.pipeline import Pipeline
+from sklearn.preprocessing import OrdinalEncoder, StandardScaler
 from . import prompts, common
 import logging
 import warnings
@@ -96,7 +102,8 @@ def get_aggregation_operators(meta_data_path: str,
                               aggregation_lower_bar: int,
                               llm: str,
                               api_key: str,
-                              model_base_url: str) -> list:
+                              model_base_url: str,
+                              random_seed: int) -> list:
     logger.info("Starting feature aggregation...")
     
     # Load the LLM cache if it exists.
@@ -125,7 +132,11 @@ def get_aggregation_operators(meta_data_path: str,
     )
 
     # Call the LLM for attribute aggregation.
-    resp = common.chat(agg_prompt, llm, api_key, model_base_url)
+    resp = common.chat(prompt=agg_prompt, 
+                       model=lm, 
+                       api_key=api_key, 
+                       model_base_url=model_base_url,
+                       seed=random_seed)
     resp_content = resp.choices[0].message.content
 
     # Write the aggregation operations to a file.
@@ -357,17 +368,121 @@ def sample_data_sel(hot_data: pd.DataFrame,
 
     accept_vec = random_indicators < loss
 
-    # Save sampled data.
-    if not os.path.exists(selection_tmp_home):
-        os.makedirs(selection_tmp_home)
+    # Data sampling.
     sampled_data = hot_data[accept_vec]
-
     # Clip the sampled data to fit the max sample size.
     if len(sampled_data) > max_sample_size:
         sampled_data = sampled_data.sample(n=max_sample_size, random_state=random_seed)
 
-    logger.info(f"Saving sampled data to {sampled_data_path}")
+    if not os.path.exists(selection_tmp_home):
+        os.makedirs(selection_tmp_home)
     sampled_data.to_csv(sampled_data_path, index=False)
+    logger.info(f"Saved sampled data to {sampled_data_path}")
 
     return sampled_data
 
+
+def suggest_by_random_forest(data_sample: pd.DataFrame,
+                             candidate_fests: list,
+                             target: str,
+                             random_seed: int,
+                             n_random_forest_estimators: int,
+                             random_forest_budget: int) -> list:
+    assert target in data_sample.columns, f"Target {target} not in data columns."
+    assert len(candidate_fests) >= random_forest_budget, \
+        f"Number of candidate features {len(candidate_fests)} should be greater than random forest budget {random_forest_budget}."
+    for feat in candidate_fests:
+        assert feat in data_sample.columns, f"Candidate feature {feat} not in data columns."
+    
+    # Construct the data and label.
+    X = data_sample.copy().drop(columns=[target])
+    y = pd.Series(data_sample[target])
+
+    # Split the dataset.
+    X_train, X_test, y_train, y_test = train_test_split(X, y, random_state=random_seed)
+
+    # Define column transformer
+    preprocessor = ColumnTransformer(
+        transformers=[
+            ("num", StandardScaler(), selector(dtype_exclude="object")),
+            ("cat", OrdinalEncoder(handle_unknown="use_encoded_value", unknown_value=-1), selector(dtype_include="object")),
+        ]
+    )
+    
+    # Create a pipeline
+    pipeline = Pipeline([
+        ("preprocess", preprocessor),
+        ("clf", RandomForestClassifier(random_state=random_seed))
+    ])
+    
+    # Fit the model
+    pipeline.fit(X_train, y_train)
+
+    feature_names = pipeline.named_steps["preprocess"].get_feature_names_out()
+    importances = pipeline.named_steps["clf"].feature_importances_
+    importance_df = pd.DataFrame({
+        "Feature": feature_names,
+        "Importance": importances
+    }).sort_values(by="Importance", ascending=False)
+
+    # Select top features based on importance.
+    print(importance_df)
+    ranked_features = importance_df['Feature'].tolist()
+    selected_features, idx = [], 0
+
+    while len(selected_features) < random_forest_budget:
+        if idx >= len(ranked_features):
+            raise ValueError("Not enough candidate features to meet the budget.")
+        if ranked_features[idx][5:] in candidate_fests:
+            selected_features.append(ranked_features[idx][5:])
+            logger.info(f"Selected feature: {ranked_features[idx]} by RF.")
+        idx += 1
+
+    return selected_features
+
+
+
+def suggest_by_llm(data_sample: pd.DataFrame,
+                   candidate_fests: list,
+                   target: str,
+                   random_seed: int,
+                   llm_budget: int,
+                   llm: str,
+                   api_key: str,
+                   model_base_url: str) -> list:
+    pass
+
+
+def feature_suggestion(data_sample: pd.DataFrame,
+                       candidate_fests: list,
+                       target: str,
+                       random_seed: int,
+                       n_random_forest_estimators: int,
+                       random_forest_budget: int,
+                       llm_budget: int,
+                       llm: str,
+                       api_key: str,
+                       model_base_url: str) -> list:
+    suggested_features = []
+
+    suggested_features.extend(suggest_by_random_forest(
+        data_sample=data_sample,
+        candidate_fests=candidate_fests,
+        target=target,
+        random_seed=random_seed,
+        n_random_forest_estimators=n_random_forest_estimators,
+        random_forest_budget=random_forest_budget
+    ))
+
+    suggested_features.extend(suggest_by_llm(
+        data_sample=data_sample,
+        candidate_fests=candidate_fests,
+        target=target,
+        random_seed=random_seed,
+        llm_budget=llm_budget,
+        llm=llm,
+        api_key=api_key,
+        model_base_url=model_base_url
+    ))
+
+    return suggested_features
