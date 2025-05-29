@@ -133,7 +133,7 @@ def get_aggregation_operators(meta_data_path: str,
 
     # Call the LLM for attribute aggregation.
     resp = common.chat(prompt=agg_prompt, 
-                       model=lm, 
+                       model=llm, 
                        api_key=api_key, 
                        model_base_url=model_base_url,
                        seed=random_seed)
@@ -146,7 +146,7 @@ def get_aggregation_operators(meta_data_path: str,
         "w", encoding="utf-8") as f:
         f.write(resp_content)
 
-    return json.load(resp_content)
+    return json.loads(resp_content)
 
 
 def transform(df: pd.DataFrame, 
@@ -382,16 +382,26 @@ def sample_data_sel(hot_data: pd.DataFrame,
     return sampled_data
 
 
-def suggest_by_random_forest(data_sample: pd.DataFrame,
-                             candidate_fests: list,
+def suggest_by_random_forest(iter_num: int,
+                             data_sample: pd.DataFrame,
+                             candidate_feats: list,
                              target: str,
                              random_seed: int,
                              n_random_forest_estimators: int,
-                             random_forest_budget: int) -> list:
+                             random_forest_budget: int,
+                             selection_tmp_home: int) -> list:
+    # Load the RF cache if it exists.
+    if os.path.exists(os.path.join(selection_tmp_home, 
+        f"rf_suggested_features_{iter_num}.json")):
+        logger.info("Loading RF suggested features from cache.")
+        with open(os.path.join(selection_tmp_home, 
+            f"rf_suggested_features_{iter_num}.json"), "r") as f:
+            return json.load(f)[:random_forest_budget]
+
     assert target in data_sample.columns, f"Target {target} not in data columns."
-    assert len(candidate_fests) >= random_forest_budget, \
-        f"Number of candidate features {len(candidate_fests)} should be greater than random forest budget {random_forest_budget}."
-    for feat in candidate_fests:
+    assert len(candidate_feats) >= random_forest_budget, \
+        f"Number of candidate features {len(candidate_feats)} should be greater than random forest budget {random_forest_budget}."
+    for feat in candidate_feats:
         assert feat in data_sample.columns, f"Candidate feature {feat} not in data columns."
     
     # Construct the data and label.
@@ -426,63 +436,114 @@ def suggest_by_random_forest(data_sample: pd.DataFrame,
     }).sort_values(by="Importance", ascending=False)
 
     # Select top features based on importance.
-    print(importance_df)
     ranked_features = importance_df['Feature'].tolist()
     selected_features, idx = [], 0
 
-    while len(selected_features) < random_forest_budget:
-        if idx >= len(ranked_features):
-            raise ValueError("Not enough candidate features to meet the budget.")
-        if ranked_features[idx][5:] in candidate_fests:
-            selected_features.append(ranked_features[idx][5:])
-            logger.info(f"Selected feature: {ranked_features[idx]} by RF.")
-        idx += 1
+    for ranked_feat in ranked_features:
+        if ranked_feat[5:] in candidate_feats:
+            selected_features.append(ranked_feat[5:])
+    assert len(selected_features) >= random_forest_budget, \
+        f"Number of selected features {len(selected_features)} should be greater than random forest budget {random_forest_budget}."
 
-    return selected_features
+    # Save the selected features to a JSON file.
+    with open(os.path.join(selection_tmp_home, 
+        f"rf_suggested_features_{iter_num}.json"), "w", encoding="utf-8") as f:
+        json.dump(selected_features, f)
+
+    return selected_features[:random_forest_budget]
 
 
-
-def suggest_by_llm(data_sample: pd.DataFrame,
-                   candidate_fests: list,
+def suggest_by_llm(iter_num: int,
+                   data_sample: pd.DataFrame,
+                   candidate_feats: list,
                    target: str,
+                   meta_data_path: str,
                    random_seed: int,
                    llm_budget: int,
                    llm: str,
                    api_key: str,
-                   model_base_url: str) -> list:
-    pass
+                   model_base_url: str,
+                   selection_tmp_home: str) -> list:
+    # Load the LLM cache if it exists.
+    if os.path.exists(os.path.join(selection_tmp_home, 
+        f"llm_suggested_features_{iter_num}.json")):
+        logger.info("Loading LLM suggested features from cache.")
+        with open(os.path.join(selection_tmp_home, 
+            f"llm_suggested_features_{iter_num}.json"), "r") as f:
+            return json.load(f)[:llm_budget]
+
+    # Load the metadata and the sampled data.
+    with open(meta_data_path, "r", encoding="utf-8") as f:
+        metadata_str = f.read()
+    data_samples_str = data_sample.to_csv(index=False)
+
+    # Prepare the prompt for feature suggestion.
+    suggestion_prompt = prompts.PROMPTS["SUGGEST"].format(
+        metadata=metadata_str,
+        data_samples="xxx",
+        target=target,
+        domain=str(candidate_feats),
+    )
+
+    resp = common.chat(prompt=suggestion_prompt, 
+                       model=llm, 
+                       api_key=api_key, 
+                       model_base_url=model_base_url,
+                       seed=random_seed,
+                       response_format={"type": "json_object"})
+
+    resp_content = resp.choices[0].message.content
+
+    # Write the aggregation operatoins to a file.
+    if not os.path.exists(selection_tmp_home):
+        os.makedirs(selection_tmp_home)
+    with open(os.path.join(selection_tmp_home, 
+        f"llm_suggested_features_{iter_num}.json"),
+            "w", encoding="utf-8") as f:
+        f.write(resp_content)
+
+    return json.loads(resp_content)[:llm_budget]
 
 
-def feature_suggestion(data_sample: pd.DataFrame,
-                       candidate_fests: list,
+def feature_suggestion(iter_num: int,
+                       data_sample: pd.DataFrame,
+                       candidate_feats: list,
                        target: str,
+                       meta_data_path: str,
                        random_seed: int,
                        n_random_forest_estimators: int,
                        random_forest_budget: int,
                        llm_budget: int,
                        llm: str,
                        api_key: str,
-                       model_base_url: str) -> list:
-    suggested_features = []
-
-    suggested_features.extend(suggest_by_random_forest(
+                       model_base_url: str,
+                       selection_tmp_home: str) -> list:
+    rf_suggested_features = suggest_by_random_forest(
+        iter_num=iter_num,
         data_sample=data_sample,
-        candidate_fests=candidate_fests,
+        candidate_feats=candidate_feats,
         target=target,
         random_seed=random_seed,
         n_random_forest_estimators=n_random_forest_estimators,
-        random_forest_budget=random_forest_budget
-    ))
+        random_forest_budget=random_forest_budget,
+        selection_tmp_home=selection_tmp_home
+    )
+    logger.info(f"RF suggested features: {rf_suggested_features}")
 
-    suggested_features.extend(suggest_by_llm(
+    llm_suggested_features = suggest_by_llm(
+        iter_num=iter_num,
         data_sample=data_sample,
-        candidate_fests=candidate_fests,
+        candidate_feats=candidate_feats,
         target=target,
+        meta_data_path=meta_data_path,
         random_seed=random_seed,
         llm_budget=llm_budget,
         llm=llm,
         api_key=api_key,
-        model_base_url=model_base_url
-    ))
+        model_base_url=model_base_url,
+        selection_tmp_home=selection_tmp_home
+    )
 
-    return suggested_features
+    logger.info(f"LLM suggested features: {llm_suggested_features}")
+
+    return rf_suggested_features + llm_suggested_features

@@ -152,3 +152,86 @@ Requirements:
 
 Output:
 """
+
+
+PROMPTS["SUGGEST"] = """
+######################
+--- TASK OVERVIEW ---
+######################
+
+You are an expert data scientist. Your task is to enrich the schema of a base tabular dataset by identifying candidate features that can improve performance on a downstream classification task.
+
+######################
+--- OBJECTIVE ---
+######################
+Rank the **candidate features** by their potential to improve classification performance if added to the base dataset.
+
+######################
+--- INPUTS ---
+######################
+
+You will receive:
+(1) BASE_METADATA (JSON): Describes the features currently used in the classification model.
+(2) CANDIDATE_FEATURES (LIST): New features not included in the base dataset.
+(3) SAMPLED_DATA (CSV): A small set of hard-to-classify or misclassified samples that include both base and candidate features.
+(4) TARGET_FEATURE (STRING): The name of the classification label.
+
+######################
+--- INSTRUCTIONS (REASON STEP-BY-STEP) ---
+######################
+1. **Understand the Dataset**
+   - a. Use the metadata to understand the semantics and types of base features.
+   - b. Identify the candidate features and their types from the sampled data.
+
+2. **Evaluate Informative Value**
+   For each candidate feature:
+   - a. Examine its correlation or mutual information with the target.
+   - b. Consider its ability to differentiate samples that are currently misclassified.
+   - c. Assess whether the feature provides novel information beyond what is already captured in the base features (redundancy check).
+
+3. **Rank Features**
+   Based on the above analysis, rank the candidate features from most to least useful. Justify top choices with observations from the data.
+
+######################
+--- BASE_METADATA ---
+######################
+{metadata}
+
+######################
+--- CANDIDATE_FEATURES ---
+######################
+{domain}
+
+######################
+--- SAMPLED_DATA ---
+######################
+{data_samples}
+
+######################
+--- TARGET_FEATURE ---
+######################
+{target}
+
+
+
+######################
+--- OUTPUT SPECIFICATION ---
+######################
+Return a **LIST** of candidate features in **JSON** format, ordered by their importance to improve the downstream classification task. 
+
+NOTE: Only candidate features are allowed to be returned. Do **NOT** return any base features. Recall the candidate features:
+{domain}
+
+--- Here's an example ---
+[
+  "user_engagement_score",
+  "recent_transaction_type",
+  "geo_cluster_id"
+]
+
+Only return the list. Do not include explanations or extra text.
+
+
+Output:
+"""
+

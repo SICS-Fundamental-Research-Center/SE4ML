@@ -152,9 +152,11 @@ class EnricherSE(EnricherBase):
 
             # TODO: Feature suggestion.
             suggested_feats = se_utils.feature_suggestion(
+                iter_num=iter_num,
                 data_sample=sampled_set,
-                candidate_fests=self.qualified_candidates,
+                candidate_feats=self.qualified_candidates,
                 target=self.target,
+                meta_data_path=os.path.join(self.data_home, "meta.json"),
                 random_seed=self.random_seed,
                 n_random_forest_estimators=self.n_random_forest_estimators,
                 random_forest_budget=self.random_forest_suggestion_budget,
@@ -162,6 +164,11 @@ class EnricherSE(EnricherBase):
                 llm=self.llm_model,
                 api_key=self.api_key,
                 model_base_url=self.llm_model_base_url,
+                selection_tmp_home=self.selection_tmp_home
+            )
+
+            logger.info(
+                f"Iteration {iter_num}: Suggested features: {suggested_feats}"
             )
 
             # TODO: Dataset split.
