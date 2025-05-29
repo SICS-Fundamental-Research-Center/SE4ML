@@ -136,7 +136,8 @@ def get_aggregation_operators(meta_data_path: str,
                        model=llm, 
                        api_key=api_key, 
                        model_base_url=model_base_url,
-                       seed=random_seed)
+                       seed=random_seed,
+                       response_format={"type": "json_object"})
     resp_content = resp.choices[0].message.content
 
     # Write the aggregation operations to a file.
