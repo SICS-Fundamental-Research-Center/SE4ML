@@ -16,6 +16,7 @@ clean_sel:
 
 clean: clean_ml clean_llm clean_gen clean_sel
 	@echo "Cleaned up all generated files."
+	rm -rf src/*/__pycache__
 	
 
 .PHONY: clean_ml clean_llm clean_gen clean_sel clean

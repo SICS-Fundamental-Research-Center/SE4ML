@@ -14,6 +14,7 @@ from sklearn.compose import make_column_selector as selector
 from sklearn.compose import ColumnTransformer
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import OrdinalEncoder, StandardScaler
+from sklearn.model_selection import KFold
 from . import prompts, common
 import logging
 import warnings
@@ -548,3 +549,84 @@ def feature_suggestion(iter_num: int,
     logger.info(f"LLM suggested features: {llm_suggested_features}")
 
     return rf_suggested_features + llm_suggested_features
+
+
+def feature_selection(iter_num: int,
+                      dataset_name: str,
+                      prev_acc: list,
+                      qualified_aug_data: pd.DataFrame,
+                      current_view: list,
+                      target: str,
+                      suggested_candidates: list,
+                      num_folds: int,
+                      random_seed: int,
+                      ml_model: str,
+                      ml_model_shortname: str,
+                      eval_metric: str,
+                      ml_model_home: str,
+                      selection_tmp_home: str) -> (str, float, pd.Series):
+
+    # Initialize the KFold.
+    kf = KFold(n_splits=num_folds, shuffle=True, random_state=random_seed)
+    
+    acc_threshold, selected_feature, loss_series = prev_acc, None, None
+    for cand_feat in suggested_candidates:
+        assert cand_feat in qualified_aug_data.columns, \
+            f"Candidate feature {cand_feat} not in qualified augmented data columns."
+        
+        # Project the qualified_aug_data.
+        train_data = qualified_aug_data[current_view + [cand_feat]]
+        
+        # Perform k-fold validation.
+        scores, losses = [], []
+        for fold, (train_idx, val_idx) in enumerate(kf.split(train_data)):
+            logger.info(f"Processing fold {fold + 1}/{num_folds} in iteraton {iter_num} for feature {cand_feat}")
+            
+            train_df = train_data.iloc[train_idx]
+            val_df = train_data.iloc[val_idx]
+            
+            pred_task_spec = f"{dataset_name}_{ml_model}_{iter_num}_{fold}_{cand_feat}"
+            model_path = os.path.join(ml_model_home, pred_task_spec)
+            if os.path.exists(model_path):
+                logger.info(f"Loading predictor from {model_path}")
+                predictor = TabularPredictor.load(model_path)
+            else:
+                predictor = TabularPredictor(
+                    label=target,
+                    eval_metric=eval_metric,
+                    path=model_path,
+                ).fit(
+                    train_data=train_df,
+                    hyperparameters={ml_model_shortname: {}})
+            performance = predictor.evaluate(val_df)
+            scores.append(performance[eval_metric])
+
+            # Collect its loss.
+            predict_prob = predictor.predict_proba(data=val_df, model=ml_model)
+            predict_prob = predict_prob.replace(0, 1e-2)
+            predict_prob["class"] = val_df[target]
+            predict_prob["idx"] = val_idx
+            predict_prob["loss"] = predict_prob.apply(
+                lambda row: -np.log(row[row["class"]]), axis=1
+            )
+            predict_prob["softmax_loss"] = np.exp(predict_prob["loss"]) / \
+                np.sum(np.exp(predict_prob["loss"]))
+            losses.append(predict_prob)
+        
+        current_round_acc = np.mean(scores)
+        if current_round_acc <= acc_threshold:
+            logger.info(f"Adding {cand_feat} dose not improve the accuracy: {current_round_acc} < {acc_threshold}")
+            continue
+        
+        acc_threshold = current_round_acc
+        selected_feature = cand_feat
+        
+        # Stack losses vertically.
+        stacked_losses = \
+            pd.concat(losses, axis=0, ignore_index=True).sort_values(by="idx", ascending=True).reset_index(drop=True)
+        assert (stacked_losses["idx"] == stacked_losses.index).all(), f"Invalid data split of cross validation."
+
+        loss_series = stacked_losses["softmax_loss"]
+
+    logger.info(f"In iter {iter_num}, we pick {selected_feature} with accuracy {acc_threshold}")
+    return (selected_feature, acc_threshold, loss_series)
