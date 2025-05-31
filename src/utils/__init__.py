@@ -2,3 +2,4 @@
 
 name = "utils"
 __version__ = "0.0.1"
+from .se_utils import SEParams

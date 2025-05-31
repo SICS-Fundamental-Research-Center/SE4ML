@@ -21,6 +21,7 @@ class EnricherBase:
                                  .get(self.config.get("DATASET")) \
                                  .get("Target")
         self.selection_budget = self.config.get("SELECTION_BUDGET")
+        # TODO: Remove suggestion budget since only SE4ML uses it.
         self.suggestion_budget = self.config.get("SUGGESTION_BUDGET")
 
         self.test_ratio = self.config.get("TEST_RATIO")

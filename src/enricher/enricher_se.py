@@ -6,7 +6,7 @@ import yaml
 import json
 import logging
 from .enricher_base import EnricherBase
-from utils import se_utils
+from utils import se_utils, SEParams
 
 logger = logging.getLogger(__name__)
 
@@ -16,43 +16,14 @@ class EnricherSE(EnricherBase):
         super().__init__(config_path=config_path)
 
         """ Parameters """
-        self.config_path = config_path
-        with open(self.config_path, "r") as config_file:
-            self.config = yaml.safe_load(config_file)
-        self.llm_model = self.config.get("LLM_MODEL")
-        self.llm_model_base_url = self.config.get("LLM_MODEL_POOL") \
-                                             .get(self.llm_model) \
-                                             .get("BASE_URL")
-        self.api_key_envir = self.config.get("LLM_MODEL_POOL") \
-                                        .get(self.llm_model) \
-                                        .get("API_KEY_ENVIR")
-        self.api_key = os.environ.get(self.api_key_envir)
-        assert self.api_key is not None, f"Environment variable {self.api_key_envir} not set."
-
-        self.ml_model_shortname_dict = {
-            "XGBoost": "XGB",
-        }
+        self.se_params = SEParams(config_path=config_path)
 
         # Generation phase
-        self.selection_budget = self.config.get("SELECTION_BUDGET")
-        self.aggregation_lower_bar = self.config.get("AGGREGATION_LOWER_BAR")
-        self.sampling_temperature = self.config.get("SAMPLING_TEMPERATURE")
-        self.prefiltering_epsilon = self.config.get("PREFIILTERING_EPSILON")
-        self.n_random_forest_estimators = self.config.get("N_RANDOM_FOREST_ESTIMATORS")
-        self.generation_tmp_home = os.path.join(self.data_home, "generation")
-        self.ml_model_home = os.path.join(self.PROJECT_ROOT, "src/AutogluonModels")
         self.qualified_candidates = []
         self.qualified_aug_data_hot = None
         self.qualified_aug_data_test = None
 
         # Selection phase
-        self.random_forest_suggestion_budget = \
-            self.config.get("RANDOM_FOREST_SUGGESTION_BUDGET")
-        self.llm_suggestion_budget = \
-            self.config.get("LLM_SUGGESTION_BUDGET")
-        self.num_folds = self.config.get("NUM_FOLDS")
-        self.max_sample_size = self.config.get("MAX_SAMPLE_SIZE")
-        self.selection_tmp_home = os.path.join(self.data_home, "selection")
         self.loss_table = None
 
 
@@ -68,40 +39,32 @@ class EnricherSE(EnricherBase):
 
         # Biased sampling.
         sampled_set = se_utils.sample_data_gen(
-            hot_data=self.data_hot, 
-            dataset_name=self.dataset,
-            generation_tmp_home=self.generation_tmp_home,
-            ml_model_home=self.ml_model_home,
-            eval_metric=self.eval_metric, 
-            target=self.target, 
-            ml_model=self.ml_model,
-            ml_model_shortname=self.ml_model_shortname_dict.get(self.ml_model),
-            temperature=self.sampling_temperature, 
-            random_seed=self.random_seed
+            hot_data=self.data_hot,
+            params=self.se_params
         )
 
         # TODO: External feature extraction.
 
         # Feature aggregation.
         agg_ops = se_utils.get_aggregation_operators(
-            meta_data_path=os.path.join(self.data_home, "meta.json"),
             sampled_data=sampled_set,
-            generation_tmp_home=self.generation_tmp_home,
-            target=self.target,
-            aggregation_lower_bar=self.aggregation_lower_bar,
-            llm=self.llm_model,
-            api_key=self.api_key,
-            model_base_url=self.llm_model_base_url,
-            random_seed=self.random_seed
+            params=self.se_params
         )
+
+        # Transform the data.
         (self.qualified_aug_data_hot, agg_feats_hot) = se_utils.transform(
-            df=self.data_hot, feature_specs=agg_ops, 
-            generation_tmp_home=self.generation_tmp_home
+            df=self.data_hot, 
+            feature_specs=agg_ops, 
+            params=self.se_params, 
+            tag="hot"
         )
         (self.qualified_aug_data_test, agg_feats_test) = se_utils.transform(
-            df=self.data_test, feature_specs=agg_ops, 
-            generation_tmp_home=self.generation_tmp_home
+            df=self.data_test, 
+            feature_specs=agg_ops, 
+            params=self.se_params,
+            tag="test"
         )
+        
         assert agg_feats_hot == agg_feats_test, f"The aggregated features for hot and test data do not match: {agg_feats_hot} != {agg_feats_test}"
         cand_features.extend(agg_feats_hot)
 
@@ -110,27 +73,27 @@ class EnricherSE(EnricherBase):
             df=self.qualified_aug_data_hot,
             base_features=base_features,
             cand_features=cand_features,
-            target=self.target,
-            selection_budget=self.selection_budget,
-            epsilon=self.prefiltering_epsilon,
+            params=self.se_params,
         )
         self.qualified_aug_data_hot.drop(
             columns=list(set(cand_features) - set(qualified_candidates)), inplace=True)
         self.qualified_aug_data_test.drop(
             columns=list(set(cand_features) - set(qualified_candidates)), inplace=True)
         self.qualified_candidates = qualified_candidates
-        if not os.path.exists(self.generation_tmp_home):
-            os.makedirs(self.generation_tmp_home)
         # Reset index of the qualified augmented data.
         self.qualified_aug_data_hot.reset_index(drop=True, inplace=True)
         self.qualified_aug_data_test.reset_index(drop=True, inplace=True)
 
+        if not os.path.exists(self.se_params.generation_home):
+            os.makedirs(self.se_params.generation_home)
         self.qualified_aug_data_hot.to_csv(
-            os.path.join(self.generation_tmp_home, "qualified_aug_data_hot.csv"), index=False
+           self.se_params.gen_qualified_hot_data_file, index=False
         )
+        logger.info(f"Saved qualified augmented data to {self.se_params.gen_qualified_hot_data_file}.")
         self.qualified_aug_data_test.to_csv(
-            os.path.join(self.generation_tmp_home, "qualified_aug_data_test.csv"), index=False
+            self.se_params.gen_qualified_test_data_file, index=False
         )
+        logger.info(f"Saved qualified augmented data to {self.se_params.gen_qualified_test_data_file}.")
         
 
     def feature_selection(self) -> None:
@@ -139,13 +102,14 @@ class EnricherSE(EnricherBase):
         if self.qualified_aug_data_hot is None or len(self.qualified_candidates) == 0:
             logger.warning("No qualified candidates found. Try to load it from the disk.")
             self.qualified_aug_data_hot = pd.read_csv(
-                os.path.join(self.generation_tmp_home, "qualified_aug_data_hot.csv")
+                self.se_params.gen_qualified_hot_data_file
             )
             self.qualified_aug_data_test = pd.read_csv(
-                os.path.join(self.generation_tmp_home, "qualified_aug_data_test.csv")
+                self.se_params.gen_qualified_test_data_file
             )
             self.qualified_candidates = list(
-                set(self.qualified_aug_data_hot.columns.tolist()) - set(self.data_hot.columns.tolist())
+                set(self.qualified_aug_data_hot.columns.tolist()) - \
+                    set(self.data_hot.columns.tolist())
             )
 
         assert len(self.qualified_candidates) > self.selection_budget, (
@@ -158,33 +122,20 @@ class EnricherSE(EnricherBase):
         iter_num, prev_acc = 0, 0
 
         # Iteratively select features until the selection budget is met.
-        while len(selected_feats) < self.selection_budget:
+        while len(selected_feats) < self.se_params.selection_budget:
 
             sampled_set = se_utils.sample_data_sel(
                 hot_data=self.qualified_aug_data_hot,
                 loss_table=self.loss_table,
-                random_seed=self.random_seed,
-                temperature=1,
-                max_sample_size=self.max_sample_size, 
                 iter_num=iter_num,
-                selection_tmp_home=self.selection_tmp_home,
-            )
+                params=self.se_params)
 
             # Feature suggestion.
             suggested_feats = se_utils.feature_suggestion(
                 iter_num=iter_num,
                 data_sample=sampled_set,
                 candidate_feats=self.qualified_candidates,
-                target=self.target,
-                meta_data_path=os.path.join(self.data_home, "meta.json"),
-                random_seed=self.random_seed,
-                n_random_forest_estimators=self.n_random_forest_estimators,
-                random_forest_budget=self.random_forest_suggestion_budget,
-                llm_budget=self.llm_suggestion_budget,
-                llm=self.llm_model,
-                api_key=self.api_key,
-                model_base_url=self.llm_model_base_url,
-                selection_tmp_home=self.selection_tmp_home
+                params=self.se_params
             )
 
             logger.info(
@@ -194,19 +145,11 @@ class EnricherSE(EnricherBase):
             # Monolithic selection.
             (selected_feature, acc, loss_series) = se_utils.feature_selection(
                 iter_num=iter_num,
-                dataset_name=self.dataset,
                 prev_acc=prev_acc,
                 qualified_aug_data=self.qualified_aug_data_hot,
                 current_view=base_feats+selected_feats,
-                target=self.target,
                 suggested_candidates=suggested_feats,
-                num_folds=self.num_folds,
-                random_seed=self.random_seed,
-                ml_model=self.ml_model,
-                ml_model_shortname=self.ml_model_shortname_dict.get(self.ml_model),
-                eval_metric=self.eval_metric, 
-                ml_model_home=self.ml_model_home,
-                selection_tmp_home=self.selection_tmp_home
+                params=self.se_params
             )
 
             # Update the loss table.
@@ -226,17 +169,18 @@ class EnricherSE(EnricherBase):
             logger.info(f"Iteration {iter_num}: Selection pool: {selection_pool}")
 
             iter_num += 1
-            
+
+
         # Project the selected features onto the qualified augmented data.
         self.data_hot_aug = self.qualified_aug_data_hot[base_feats + selected_feats]
         self.data_test_aug = self.qualified_aug_data_test[base_feats + selected_feats]
 
         # Save the selected features
         self.data_hot_aug.to_csv(
-            os.path.join(self.selection_tmp_home, "data_hot_aug.csv"), index=False
+            self.se_params.sel_data_hot_aug, index=False
         )
         self.data_test_aug.to_csv(
-            os.path.join(self.selection_tmp_home, "data_test_aug.csv"), index=False
+            self.se_params.sel_data_test_aug, index=False
         )
         logger.info(f"Saved augmented data.")
     
