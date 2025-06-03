@@ -185,7 +185,181 @@ class SEParams:
         ))
 
 
+def generation(hot_data: pd.DataFrame, 
+               test_data: pd.DataFrame,
+               params: SEParams) -> (list, pd.DataFrame, pd.DataFrame):
+    """
+    Generate new features and populate the hot and test data with them.
 
+    Input:
+        - hot_data: SE4ML-visible data. It contains training and validation parts.
+        - test_data: User-visible data. It's only involved in the population phase.
+        - params: Runtime parameters.
+    Output:
+        - qualified_candidates: List of qualified candidate features.
+        - qualified_aug_data_hot: Hot data with new features.
+        - qualified_aug_data_test: Test data with new features.
+    """
+
+    base_features, cand_features = hot_data.columns.tolist(), []
+
+    # 1. Data sampling.
+    sampled_set = sample_data_gen(
+        hot_data=hot_data, 
+        params=params
+    )
+
+    # 2. TODO: External feature extraction.
+
+    # 3. Feature aggregation.
+    agg_ops = get_aggregation_operators(
+        sampled_data=sampled_set, 
+        params=params
+    )
+
+    # 4. Data population.
+    qualified_aug_data_hot, agg_feats_hot = transform(
+        df=hot_data, 
+        feature_specs=agg_ops, 
+        tag="hot",
+        params=params
+    )
+    qualified_aug_data_test, agg_feats_test = transform(
+        df=test_data, 
+        feature_specs=agg_ops, 
+        tag="test",
+        params=params
+    )
+    assert agg_feats_hot == agg_feats_test, (
+        f"The aggregated features for hot and test data do not match: "
+        f"{agg_feats_hot} != {agg_feats_test}"
+    )
+    cand_features.extend(agg_feats_hot)
+
+    # 5. Feature prefiltering.
+    qualified_candidates = perfilter(
+        df=qualified_aug_data_hot,
+        base_features=base_features,
+        cand_features=cand_features,
+        params=params
+    )
+    qualified_aug_data_hot.drop(
+        columns=list(set(cand_features) - set(qualified_candidates)), inplace=True
+    )
+    qualified_aug_data_hot.reset_index(drop=True, inplace=True)
+    qualified_aug_data_hot.to_csv(
+        params.gen_qualified_hot_data_file, index=False
+    )
+    logger.info(
+        f"Saved qualified augmented hot data to {params.gen_qualified_hot_data_file}."
+    )
+    qualified_aug_data_test.drop(
+        columns=list(set(cand_features) - set(qualified_candidates)), inplace=True
+    )
+    qualified_aug_data_test.reset_index(drop=True, inplace=True)
+    qualified_aug_data_test.to_csv(
+        params.gen_qualified_test_data_file, index=False
+    )
+    logger.info(
+        f"Saved qualified augmented test data to {params.gen_qualified_test_data_file}."
+    )
+
+    return qualified_candidates, qualified_aug_data_hot, qualified_aug_data_test
+
+
+def selection(qualified_aug_data_hot: pd.DataFrame, 
+              qualified_aug_data_test: pd.DataFrame,
+              base_feats: list,
+              selection_pool: list,
+              params: SEParams) -> (pd.DataFrame, pd.DataFrame):
+    
+    """
+    Select features from the qualified candidates.
+    
+    Input:
+        - hot_data: SE4ML-visible data. It contains training and validation parts.
+        - test_data: User-visible data. It's only involved in the population phase.
+        - selection_pool: List of qualified candidate features.
+        - params: Runtime parameters.
+    Output:
+        - data_hot_aug: Hot data with selected features.
+        - data_test_aug: Test data with selected features.
+    """
+
+    # Integrity checks.
+    assert len(selection_pool) >= params.selection_budget, (
+        f"The number of qualified candidates {len(selection_pool)} "
+        f"is less than the selection budget {params.selection_budget}."
+    )
+
+    selected_feats = []
+    loss_table = None
+    iter_num, prev_acc = 0, 0
+
+    while len(selected_feats) < params.selection_budget:
+        # 1. Sample data.
+        sampled_set = sample_data_sel(
+            hot_data=qualified_aug_data_hot,
+            loss_table=loss_table,
+            iter_num=iter_num,
+            params=params
+        )
+
+        # 2. Feature suggestion.
+        suggested_feats = feature_suggestion(
+            iter_num=iter_num,
+            data_sample=sampled_set,
+            candidate_feats=selection_pool,
+            params=params
+        )
+
+        # 3. Monolithic selection.
+        selected_feature, acc, loss_series = feature_selection(
+            iter_num=iter_num,
+            prev_acc=prev_acc,
+            qualified_aug_data=qualified_aug_data_hot,
+            current_view=base_feats+selected_feats,
+            suggested_candidates=suggested_feats,
+            params=params
+        )
+
+        # 4. Update the loss table.
+        if loss_table is None:
+            loss_table = pd.DataFrame({
+                "avg": 0.0,
+                "loss": loss_series,
+            })
+        else:
+            loss_table["avg"] = \
+                (loss_table["avg"] * iter_num + loss_series) / (iter_num + 1)
+            loss_table["loss"] = loss_series
+        
+        # 5. Update the selected features.
+        selected_feats.append(selected_feature)
+        selection_pool.remove(selected_feature)
+        logger.info(f"Iteration {iter_num}: Selected feature: {selected_feature}, Accuracy: {acc}")
+        logger.info(f"Iteration {iter_num}: Selection pool: {selection_pool}")
+
+        iter_num += 1
+    
+    # Project the selected features onto the hot and test data.
+    data_hot_aug = qualified_aug_data_hot[base_feats + selected_feats]
+    data_test_aug = qualified_aug_data_test[base_feats + selected_feats]
+
+    # Save the selected features
+    data_hot_aug.to_csv(
+        params.sel_data_hot_aug, index=False
+    )
+    logger.info(
+        f"Saved selected features to hot data augmentation file: {params.sel_data_hot_aug}"
+    )
+    data_test_aug.to_csv(
+        params.sel_data_test_aug, index=False
+    )
+    logger.info(
+        f"Saved selected features to test data augmentation file: {params.sel_data_test_aug}"
+    )
+    return data_hot_aug, data_test_aug
 
 
 """
@@ -680,7 +854,7 @@ def feature_suggestion(iter_num: int,
         candidate_feats=candidate_feats,
         params=params
     )
-    logger.info(f"RF suggested features: {rf_suggested_features}")
+    logger.info(f"Iteration {iter_num}: RF suggested features: {rf_suggested_features}")
 
     llm_suggested_features = suggest_by_llm(
         iter_num=iter_num,
@@ -689,9 +863,9 @@ def feature_suggestion(iter_num: int,
         params=params
     )
 
-    logger.info(f"LLM suggested features: {llm_suggested_features}")
+    logger.info(f"Iteration {iter_num}: LLM suggested features: {llm_suggested_features}")
 
-    return rf_suggested_features + llm_suggested_features
+    return list(set(rf_suggested_features).union(set(llm_suggested_features)))
 
 
 def feature_selection(iter_num: int,
