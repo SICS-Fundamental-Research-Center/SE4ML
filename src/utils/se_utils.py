@@ -27,6 +27,22 @@ def generation(hot_data: pd.DataFrame,
         - qualified_aug_data_test: Test data with new features.
     """
 
+    # Load the generated data if it exists.
+    if os.path.exists(params.gen_qualified_hot_data_file) and \
+         os.path.exists(params.gen_qualified_test_data_file):
+        logger.info(
+            f"Loading qualified augmented hot data from {params.gen_qualified_hot_data_file}."
+        )
+        qualified_aug_data_hot = pd.read_csv(params.gen_qualified_hot_data_file)
+        logger.info(
+            f"Loading qualified augmented test data from {params.gen_qualified_test_data_file}."
+        )
+        qualified_aug_data_test = pd.read_csv(params.gen_qualified_test_data_file)
+        qualified_candidates = \
+            list(set(qualified_aug_data_hot.columns.tolist()) - set(hot_data.columns.tolist()))
+        return qualified_candidates, qualified_aug_data_hot, qualified_aug_data_test
+
+
     base_features, cand_features = hot_data.columns.tolist(), []
 
     # 1. Data sampling.
@@ -111,6 +127,20 @@ def selection(qualified_aug_data_hot: pd.DataFrame,
         - data_hot_aug: Hot data with selected features.
         - data_test_aug: Test data with selected features.
     """
+
+    # Load the data with selected features if it exists.
+    if os.path.exists(params.sel_data_hot_aug) and \
+         os.path.exists(params.sel_data_test_aug):
+        logger.info(
+            f"Loading selected features from {params.sel_data_hot_aug}."
+        )
+        data_hot_aug = pd.read_csv(params.sel_data_hot_aug)
+        logger.info(
+            f"Loading selected features from {params.sel_data_test_aug}."
+        )
+        data_test_aug = pd.read_csv(params.sel_data_test_aug)
+        return data_hot_aug, data_test_aug
+
 
     # Integrity checks.
     assert len(selection_pool) >= params.selection_budget, (

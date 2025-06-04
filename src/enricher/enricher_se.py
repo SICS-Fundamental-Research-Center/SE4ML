@@ -1,14 +1,8 @@
 #!/usr/bin/env python3
 
 import os
-import pandas as pd
-import yaml
-import json
-import logging
 from .enricher_base import EnricherBase
 from utils import se_utils, SEParams
-
-logger = logging.getLogger(__name__)
 
 class EnricherSE(EnricherBase):
     
@@ -42,4 +36,3 @@ class EnricherSE(EnricherBase):
             selection_pool=self.qualified_candidates,
             params=self.se_params,
         )
-

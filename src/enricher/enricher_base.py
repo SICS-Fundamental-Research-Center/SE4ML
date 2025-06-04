@@ -21,8 +21,6 @@ class EnricherBase:
                                  .get(self.config.get("DATASET")) \
                                  .get("Target")
         self.selection_budget = self.config.get("SELECTION_BUDGET")
-        # TODO: Remove suggestion budget since only SE4ML uses it.
-        self.suggestion_budget = self.config.get("SUGGESTION_BUDGET")
 
         self.test_ratio = self.config.get("TEST_RATIO")
         self.valid_ratio = self.config.get("VALID_RATIO")
@@ -31,16 +29,24 @@ class EnricherBase:
         self.random_seed = self.config.get("RANDOM_SEED")
         self.eval_metric = self.config.get("EVAL_METRIC")
         self.ml_model = self.config.get("ML_MODEL")
+        self.ml_model_shortname = self.config.get("ML_MODEL_POOL") \
+                                             .get(self.ml_model) \
+                                             .get("SHORTNAME")
 
         self.auto_clean = self.config.get("AUTOCLEAN")
 
         self.PROJECT_ROOT = Path(__file__).resolve().parent.parent.parent
         self.data_home = os.path.join(self.PROJECT_ROOT, "data", self.dataset)
         self.data_path = os.path.join(self.data_home, "main.csv")
+        self.model_home = os.path.join(self.PROJECT_ROOT, 
+                                       "src/AutogluonModels", 
+                                       self.dataset, 
+                                       "eval", 
+                                       self.ml_model)
 
         self.data, self.data_hot, self.data_test = None, None, None
         self.data_hot_aug, self.data_test_aug = None, None
-        self.pre_leaderboard, self.post_leaderboard = None, None
+        self.pre_score, self.post_score = None, None
 
     def enrich(self) -> None:
         raise NotImplementedError("The method enrich() is not implemented.")
@@ -51,41 +57,39 @@ class EnricherBase:
             self.data, test_size=self.test_ratio, random_state=self.random_seed
         )
 
-    def eval(self, data_hot: pd.DataFrame, data_test: pd.DataFrame) -> pd.DataFrame:
+    def eval(self, 
+             data_hot: pd.DataFrame, 
+             data_test: pd.DataFrame,
+             tag: str) -> float:
         assert data_hot is not None, "training data is None."
         assert data_test is not None, "test data is None."
         assert self.target in data_hot.columns, f"Target {self.target} not in data_hot columns."
 
-        predictor = TabularPredictor(label=self.target, eval_metric=self.eval_metric).fit(data_hot)
+        predictor = TabularPredictor(
+            label=self.target, 
+            eval_metric=self.eval_metric,
+            path=os.path.join(self.model_home, tag)).fit(
+                train_data=data_hot,
+                hyperparameters={self.ml_model_shortname: {}})
 
-        return predictor.leaderboard(data_test)
+        return predictor.evaluate(data=data_test, model=self.ml_model)[self.eval_metric]
 
-    def pre_eval(self) -> (str, float):
-        self.pre_leaderboard = self.eval(self.data_hot, self.data_test)
+    def pre_eval(self) ->float:
+        self.pre_score = self.eval(self.data_hot, self.data_test, "pre")
+        return self.pre_score
 
-        timestamp = pd.Timestamp.now().strftime("%m%d_%H%M")
-        self.pre_leaderboard.to_csv(
-            os.path.join(self.PROJECT_ROOT, "src/enricher/eval", 
-                 f"pre_{self.dataset}_leaderboard_{timestamp}.csv"), index=False)
+    def post_eval(self) -> float:
+        self.post_score = self.eval(self.data_hot_aug, self.data_test_aug, "post")
+        return self.post_score
 
-        if self.auto_clean:
-            shutil.rmtree(os.path.join(self.PROJECT_ROOT, "src/AutogluonModels"))
-            print("!!! [AUTOCLEAN] Removed DIR: AutogluonModels.")
-
-        return self.pre_leaderboard.iloc[0]["model"], self.pre_leaderboard.iloc[0]["score_test"]
-
-    def post_eval(self) -> (str, float):
-        self.post_leaderboard = self.eval(self.data_hot_aug, self.data_test_aug)
-
-        timestamp = pd.Timestamp.now().strftime("%m%d_%H%M")
-        self.post_leaderboard.to_csv(
-            os.path.join(self.PROJECT_ROOT, "src/enricher/eval", 
-                 f"post_openfe_{self.dataset}_leaderboard_{timestamp}.csv"), index=False)
-
-        if self.auto_clean:
-            shutil.rmtree(os.path.join(self.PROJECT_ROOT, "src/AutogluonModels"))
-            print("!!! [AUTOCLEAN] Removed DIR: AutogluonModels.")
-            os.remove(os.path.join(self.PROJECT_ROOT, "src/openfe_tmp_data.feather"))
-            print("!!! [AUTOCLEAN] Removed FILE: openfe_tmp_data.feature.")
-
-        return self.post_leaderboard.iloc[0]["model"], self.post_leaderboard.iloc[0]["score_test"]
+    def report(self) -> None:
+        assert self.pre_score is not None and self.post_score is not None, \
+            "Pre or post evaluation score is None."
+        
+        improvement = (self.post_score - self.pre_score) * 100
+        print(
+            f"Pre-{self.eval_metric}: {self.pre_score:.4f}%, "
+            f"Post-{self.eval_metric}: {self.post_score:.4f}%, "
+            f"Improvement for model {self.ml_model} with "
+            f"dataset {self.dataset} is {improvement:.4f}% "
+        )
