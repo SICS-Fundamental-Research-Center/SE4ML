@@ -60,6 +60,7 @@ class EnricherBase:
     def eval(self, 
              data_hot: pd.DataFrame, 
              data_test: pd.DataFrame,
+             method: str,
              tag: str) -> float:
         assert data_hot is not None, "training data is None."
         assert data_test is not None, "test data is None."
@@ -68,18 +69,18 @@ class EnricherBase:
         predictor = TabularPredictor(
             label=self.target, 
             eval_metric=self.eval_metric,
-            path=os.path.join(self.model_home, tag)).fit(
+            path=os.path.join(self.model_home, method, tag)).fit(
                 train_data=data_hot,
                 hyperparameters={self.ml_model_shortname: {}})
 
         return predictor.evaluate(data=data_test, model=self.ml_model)[self.eval_metric]
 
-    def pre_eval(self) ->float:
-        self.pre_score = self.eval(self.data_hot, self.data_test, "pre")
+    def pre_eval(self, method) ->float:
+        self.pre_score = self.eval(self.data_hot, self.data_test, method, "pre")
         return self.pre_score
 
-    def post_eval(self) -> float:
-        self.post_score = self.eval(self.data_hot_aug, self.data_test_aug, "post")
+    def post_eval(self, method) -> float:
+        self.post_score = self.eval(self.data_hot_aug, self.data_test_aug, method, "post")
         return self.post_score
 
     def report(self) -> None:

@@ -14,7 +14,7 @@ def eval_enrich(model: str, config_path: str) -> None:
     enricher.data_init()
     enricher.enrich()
 
-    _ = enricher.pre_eval()
-    _ = enricher.post_eval()
+    _ = enricher.pre_eval(method=model)
+    _ = enricher.post_eval(method=model)
 
     enricher.report()
