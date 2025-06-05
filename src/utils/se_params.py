@@ -16,6 +16,7 @@ class SEParams:
         # Common parameters.
         self.PROJECT_ROOT = Path(__file__).resolve().parent.parent.parent
         self.random_seed = self.config.get("RANDOM_SEED")
+        self.enable_hpo = self.config.get("ENABLE_HPO")
         
         # Dataset parameters.
         self.dataset_name = self.config.get("DATASET")
@@ -44,7 +45,6 @@ class SEParams:
 
         # ML parameters.
         self.ml_model_home = os.path.join(self.PROJECT_ROOT, "src/AutogluonModels")
-        self.n_random_forest_estimators = self.config.get("N_RANDOM_FOREST_ESTIMATORS")
         self.test_ratio = self.config.get("TRAIN_RATIO")   # test / (train + test)
         self.valid_ratio = self.config.get("VALID_RATIO")  # valid / train
         self.eval_metric = self.config.get("EVAL_METRIC")
@@ -54,6 +54,7 @@ class SEParams:
                                              .get(self.ml_model) \
                                              .get("SHORTNAME")
 
+
         # Generation parameters.
         self.generation_home = os.path.join(self.data_home, "generation")
         self.gen_sampling_temperature = self.config.get("GEN_SAMPLING_TEMPERATURE")
@@ -61,105 +62,82 @@ class SEParams:
         self.aggregation_lower_bar = self.config.get("AGGREGATION_LOWER_BAR")
         self.selection_budget = self.config.get("SELECTION_BUDGET")
 
-        self.gen_sampled_data_file = os.path.join(
-            self.generation_home, (
-            f"sampled_{self.ml_model}_{self.eval_metric}_"
-            f"{self.gen_sampling_temperature}_{self.random_seed}.csv"
-        ))
-        self.gen_sampling_ml_model_path = os.path.join(
-            self.ml_model_home,
-            self.dataset_name, 
-            "generation", (
-            f"{self.ml_model}_{self.eval_metric}_"
-            f"{self.gen_sampling_temperature}_{self.random_seed}"
-        ))
-        self.gen_agg_ops_file = os.path.join(
-            self.generation_home, (
-            f"agg_operations_{self.llm_model}_{self.aggregation_lower_bar}_"
-            f"{self.ml_model}_{self.eval_metric}_"
-            f"{self.gen_sampling_temperature}_{self.random_seed}.json"
-        ))
-        self.gen_agg_data_name = os.path.join(
-            self.generation_home, (
-            f"agg_data_{self.llm_model}_{self.aggregation_lower_bar}_"
-            f"{self.ml_model}_{self.eval_metric}_"
-            f"{self.gen_sampling_temperature}_{self.random_seed}"
-        ))
-        self.gen_prefiltering_file = os.path.join(
-            self.generation_home, (
-            f"prefilter_{self.llm_model}_{self.aggregation_lower_bar}_"
-            f"{self.ml_model}_{self.eval_metric}_"
-            f"{self.gen_sampling_temperature}_{self.random_seed}_"
-            f"{self.prefiltering_epsilon}_{self.selection_budget}.json"
-        ))
-        self.gen_qualified_hot_data_file = os.path.join(
-            self.generation_home, (
-            f"qualified_aug_hot_{self.llm_model}_{self.aggregation_lower_bar}_"
-            f"{self.ml_model}_{self.eval_metric}_"
-            f"{self.gen_sampling_temperature}_{self.random_seed}_"
-            f"{self.prefiltering_epsilon}_{self.selection_budget}.csv"
-        ))
-        self.gen_qualified_test_data_file = os.path.join(
-            self.generation_home, (
-            f"qualified_aug_test_{self.llm_model}_{self.aggregation_lower_bar}_"
-            f"{self.ml_model}_{self.eval_metric}_"
-            f"{self.gen_sampling_temperature}_{self.random_seed}_"
-            f"{self.prefiltering_epsilon}_{self.selection_budget}.csv"
-        ))
-
         # Selection parameters.
         self.selection_home = os.path.join(self.data_home, "selection")
         self.rf_suggestion_budget = self.config.get("RANDOM_FOREST_SUGGESTION_BUDGET")
         self.llm_suggestion_budget = self.config.get("LLM_SUGGESTION_BUDGET")
         self.sel_max_sample_size = self.config.get("SEL_MAX_SAMPLE_SIZE")
 
+
+        hpo_status = "enableHPO" if self.enable_hpo else "disableHPO"
+        self.signature = (
+            f"{hpo_status}_{self.dataset_name}_{self.llm_model}_"
+            f"{self.ml_model_shortname}_{self.eval_metric}_"
+            f"{self.test_ratio}_{self.valid_ratio}_{self.num_folds}_"
+            f"{self.gen_sampling_temperature}_{self.prefiltering_epsilon}_"
+            f"{self.aggregation_lower_bar}_{self.selection_budget}_"
+            f"{self.rf_suggestion_budget}_{self.llm_suggestion_budget}_"
+            f"{self.sel_max_sample_size}_{self.random_seed}"
+        )
+
+
+        self.gen_sampled_data_file = os.path.join(
+            self.generation_home, 
+            f"sampled_{self.signature}.csv"
+        )
+        self.gen_sampling_ml_model_path = os.path.join(
+            self.ml_model_home,
+            self.dataset_name, 
+            "generation", 
+            self.signature
+        )
+        self.gen_agg_ops_file = os.path.join(
+            self.generation_home, 
+            f"agg_operations_{self.signature}.json"
+        )
+        self.gen_agg_data_name = os.path.join(
+            self.generation_home, 
+            f"agg_data_{self.signature}"
+        )
+        self.gen_prefiltering_file = os.path.join(
+            self.generation_home, 
+            f"prefilter_{self.signature}.json"
+        )
+        self.gen_qualified_hot_data_file = os.path.join(
+            self.generation_home, 
+            f"qualified_aug_hot_{self.signature}.csv"
+        )
+        self.gen_qualified_test_data_file = os.path.join(
+            self.generation_home, 
+            f"qualified_aug_test_{self.signature}.csv"
+        )
+
+        ####################################################
+
         self.sel_sample_name = os.path.join(
-            self.selection_home, (
-            f"sel_sample_{self.llm_model}_{self.aggregation_lower_bar}_"
-            f"{self.ml_model}_{self.eval_metric}_"
-            f"{self.gen_sampling_temperature}_{self.random_seed}_"
-            f"{self.sel_max_sample_size}"
-        ))
+            self.selection_home, 
+            f"sel_sample_{self.signature}"
+        )
         self.sel_llm_suggestion_name = os.path.join(
-            self.selection_home, (
-            f"sel_llm_suggestion_"
-            f"{self.llm_model}_{self.aggregation_lower_bar}_"
-            f"{self.ml_model}_{self.eval_metric}_"
-            f"{self.gen_sampling_temperature}_{self.random_seed}_"
-            f"{self.sel_max_sample_size}_{self.llm_suggestion_budget}"
-        ))
+            self.selection_home, 
+            f"sel_llm_suggestion_{self.signature}"
+        )
         self.sel_rf_suggestion_name = os.path.join(
-            self.selection_home, (
-            f"sel_rf_suggestion_"
-            f"{self.llm_model}_{self.aggregation_lower_bar}_"
-            f"{self.ml_model}_{self.eval_metric}_"
-            f"{self.gen_sampling_temperature}_{self.random_seed}_"
-            f"{self.sel_max_sample_size}_{self.rf_suggestion_budget}"
-        ))
+            self.selection_home, 
+            f"sel_rf_suggestion_{self.signature}"
+        )
         self.sel_eval_model_name = os.path.join(
             self.ml_model_home, 
             self.dataset_name,
-            "selection", (
-            f"{self.llm_model}_{self.aggregation_lower_bar}_"
-            f"{self.ml_model}_{self.eval_metric}_"
-            f"{self.gen_sampling_temperature}_{self.random_seed}_"
-            f"{self.sel_max_sample_size}_{self.rf_suggestion_budget}_"
-            f"{self.llm_suggestion_budget}"
-        ))
+            "selection", 
+            self.signature
+        )
         self.sel_data_hot_aug = os.path.join(
-            self.selection_home, (
-            f"data_hot_aug_{self.llm_model}_{self.aggregation_lower_bar}_"
-            f"{self.ml_model}_{self.eval_metric}_"
-            f"{self.gen_sampling_temperature}_{self.random_seed}_"
-            f"{self.sel_max_sample_size}_{self.rf_suggestion_budget}_"
-            f"{self.llm_suggestion_budget}.csv"
-        ))
+            self.selection_home, 
+            f"data_hot_aug_{self.signature}.csv"
+        )
         self.sel_data_test_aug = os.path.join(
-            self.selection_home, (
-            f"data_test_aug_{self.llm_model}_{self.aggregation_lower_bar}_"
-            f"{self.ml_model}_{self.eval_metric}_"
-            f"{self.gen_sampling_temperature}_{self.random_seed}_"
-            f"{self.sel_max_sample_size}_{self.rf_suggestion_budget}_"
-            f"{self.llm_suggestion_budget}.csv"
-        ))
+            self.selection_home, 
+            f"data_test_aug_{self.signature}.csv"
+        )
 

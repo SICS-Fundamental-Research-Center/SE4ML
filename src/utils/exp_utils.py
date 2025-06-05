@@ -58,7 +58,7 @@ def eval_enrich(config_path: str,
             "improvement": []
         }
         for exp_enum in exp_enums:
-            exp_signature = '_'.join(v for v in exp_enum.values())
+            exp_signature = '_'.join(str(v) for v in exp_enum.values())
             injected_config = config_inject(
                 default_config=default_config,
                 inject_entries=exp_enum

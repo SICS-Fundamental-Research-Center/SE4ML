@@ -42,15 +42,25 @@ def sample_data(hot_data: pd.DataFrame,
         logger.info(f"Loading predictor from {params.gen_sampling_ml_model_path}")
         predictor = TabularPredictor.load(params.gen_sampling_ml_model_path)
     else:
-        predictor = TabularPredictor(
-            label=params.target, 
-            eval_metric=params.eval_metric,
-            path=params.gen_sampling_ml_model_path).fit(
-                train_data=hot_data,
-                hyperparameters={params.ml_model_shortname: {}})
+        if params.enable_hpo:
+            predictor = TabularPredictor(
+                label=params.target, 
+                eval_metric=params.eval_metric,
+                path=params.gen_sampling_ml_model_path).fit(
+                    train_data=hot_data,
+                    hyperparameters={params.ml_model_shortname: {}},
+                    presets='best_quality')
+        else:
+            predictor = TabularPredictor(
+                label=params.target, 
+                eval_metric=params.eval_metric,
+                path=params.gen_sampling_ml_model_path).fit(
+                    train_data=hot_data,
+                    hyperparameters={params.ml_model_shortname: {}})
+
 
     # Compute the prediction probabilities.
-    predict_prob = predictor.predict_proba(data=hot_data, model=params.ml_model)
+    predict_prob = predictor.predict_proba(data=hot_data)
     
     # Preprocessing: remove 0s to avoid log(0) errors.
     predict_prob = predict_prob.replace(0, 1e-2)

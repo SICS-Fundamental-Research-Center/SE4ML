@@ -246,18 +246,28 @@ def feature_selection(iter_num: int,
                 logger.info(f"Loading predictor from {model_path}")
                 predictor = TabularPredictor.load(model_path)
             else:
-                predictor = TabularPredictor(
-                    label=params.target,
-                    eval_metric=params.eval_metric,
-                    path=model_path,
-                ).fit(
-                    train_data=train_df,
-                    hyperparameters={params.ml_model_shortname: {}})
+                if params.enable_hpo:
+                    predictor = TabularPredictor(
+                        label=params.target,
+                        eval_metric=params.eval_metric,
+                        path=model_path,
+                    ).fit(
+                        train_data=train_df,
+                        hyperparameters={params.ml_model_shortname: {}},
+                        presets="best_quality")
+                else:
+                    predictor = TabularPredictor(
+                        label=params.target,
+                        eval_metric=params.eval_metric,
+                        path=model_path,
+                    ).fit(
+                        train_data=train_df,
+                        hyperparameters={params.ml_model_shortname: {}})
             performance = predictor.evaluate(val_df)
             scores.append(performance[params.eval_metric])
 
             # Collect its loss.
-            predict_prob = predictor.predict_proba(data=val_df, model=params.ml_model)
+            predict_prob = predictor.predict_proba(data=val_df)
             predict_prob = predict_prob.replace(0, 1e-2)
             predict_prob["class"] = val_df[params.target]
             predict_prob["idx"] = val_idx

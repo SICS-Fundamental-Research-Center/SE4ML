@@ -67,14 +67,23 @@ class EnricherBase:
         assert data_test is not None, "test data is None."
         assert self.target in data_hot.columns, f"Target {self.target} not in data_hot columns."
 
-        predictor = TabularPredictor(
-            label=self.target, 
-            eval_metric=self.eval_metric,
-            path=os.path.join(self.model_home, method, tag)).fit(
-                train_data=data_hot,
-                hyperparameters={self.ml_model_shortname: {}})
-
-        return predictor.evaluate(data=data_test, model=self.ml_model)[self.eval_metric]
+        if self.config.get("ENABLE_HPO"):
+            predictor = TabularPredictor(
+                label=self.target, 
+                eval_metric=self.eval_metric,
+                path=os.path.join(self.model_home, method, tag)).fit(
+                    train_data=data_hot,
+                    hyperparameters={self.ml_model_shortname: {}},
+                    presets="best_quality")
+            return predictor.evaluate(data=data_test)[self.eval_metric]
+        else:
+            predictor = TabularPredictor(
+                label=self.target, 
+                eval_metric=self.eval_metric,
+                path=os.path.join(self.model_home, method, tag)).fit(
+                    train_data=data_hot,
+                    hyperparameters={self.ml_model_shortname: {}})
+            return predictor.evaluate(data=data_test)[self.eval_metric]
 
     def pre_eval(self, method) ->float:
         self.pre_score = self.eval(self.data_hot, self.data_test, method, "pre")
