@@ -18,7 +18,11 @@ clean_sel:
 	@echo "Cleaning up intermediate results for the selection phase..."
 	rm -rf data/*/selection
 
-clean: clean_ml clean_llm clean_gen clean_sel
+clean_openfe:
+	@echo "Cleaning up OpenFE cache..."
+	rm -rf openfe_tmp_data.feather
+
+clean: clean_ml clean_llm clean_gen clean_sel clean_openfe
 	@echo "Cleaned up all generated files."
 	rm -rf src/*/__pycache__
 	

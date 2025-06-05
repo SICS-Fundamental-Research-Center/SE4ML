@@ -4,6 +4,9 @@ EXP_QUEUE:
 
 EXP_POOL:
   german_vary_ml_models:
+    BASELINE:
+      - openfe
+      - se
     DATASET:
       - german
     EVAL_METRIC: 

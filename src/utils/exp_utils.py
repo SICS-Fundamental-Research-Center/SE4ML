@@ -37,8 +37,7 @@ def config_inject(default_config: dict, inject_entries: dict) -> dict:
     return config
 
 
-def eval_enrich(model: str, 
-                config_path: str, 
+def eval_enrich(config_path: str, 
                 exp_config_path: str) -> None:
     
     with open(config_path, "r") as config_file:
@@ -65,12 +64,12 @@ def eval_enrich(model: str,
                 inject_entries=exp_enum
             )
 
-            enricher = model_dict[model](config=injected_config)
+            enricher = model_dict[injected_config["BASELINE"]](config=injected_config)
 
             enricher.data_init()
             enricher.enrich()
-            pre_score = enricher.pre_eval(method=model)
-            post_score = enricher.post_eval(method=model)
+            pre_score = enricher.pre_eval(method=injected_config["BASELINE"])
+            post_score = enricher.post_eval(method=injected_config["BASELINE"])
 
             improvement = (post_score - pre_score)
             exp_records["spec"].append(exp_signature)
@@ -85,17 +84,3 @@ def eval_enrich(model: str,
             f"Experiment {exp_item} completed. "
             f"Results:\n{exp_df}"
         )
-
-
-
-    
-
-    # enricher = model_dict[model](config_path=config_path)
-
-    # enricher.data_init()
-    # enricher.enrich()
-
-    # _ = enricher.pre_eval(method=model)
-    # _ = enricher.post_eval(method=model)
-
-    # enricher.report()
