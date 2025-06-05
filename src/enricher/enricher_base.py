@@ -1,20 +1,21 @@
 #!/usr/bin/env python3
 
 import os
-import yaml
 import pandas as pd
 from sklearn.model_selection import train_test_split
 from autogluon.tabular import TabularPredictor
 from pathlib import Path
 import shutil
+import pandas as pd
+import logging
+
+logger = logging.getLogger(__name__)
 
 class EnricherBase:
     
-    def __init__(self, config_path: str) -> None:
+    def __init__(self, config: dict) -> None:
 
-        self.config_path = config_path
-        with open(self.config_path, "r") as config_file:
-            self.config = yaml.safe_load(config_file)        
+        self.config = config        
         
         self.dataset = self.config.get("DATASET")
         self.target = self.config.get("DATASET_POOL") \
@@ -88,7 +89,7 @@ class EnricherBase:
             "Pre or post evaluation score is None."
         
         improvement = (self.post_score - self.pre_score) * 100
-        print(
+        logger.info(
             f"Pre-{self.eval_metric}: {self.pre_score:.4f}%, "
             f"Post-{self.eval_metric}: {self.post_score:.4f}%, "
             f"Improvement for model {self.ml_model} with "

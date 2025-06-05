@@ -27,8 +27,37 @@ NUM_FOLDS: 5
 N_RANDOM_FOREST_ESTIMATORS: 100  # For random forest.
 ML_MODEL: XGBoost
 ML_MODEL_POOL:
+  LightGBM:
+    SHORTNAME: GBM
+  CatBoost:
+    SHORTNAME: CAT
   XGBoost:
     SHORTNAME: XGB
+  RandomForest:
+    SHORTNAME: RF
+  ExtraTrees:
+    SHORTNAME: XT
+  KNeighbors:
+    SHORTNAME: KNN
+  LinearModel:
+    SHORTNAME: LR
+  NeuralNetTorch:
+    SHORTNAME: NN_TORCH
+  NeuralNetFastAI:
+    SHORTNAME: FASTAI
+  MultiModalPredictor:
+    SHORTNAME: AG_AUTOMM
+  TextPredictor:  # MultimodalPredictor that doesn't use images features
+    SHORTNAME: AG_TEXT_NN
+  ImagePredictor:  # MultimodalPredictor that only use image features
+    SHORTNAME: AG_IMAGE_NN
+  # Experimental models
+  FTTransformer:
+    SHORTNAME: FT_TRANSFORMER
+  TabPFN:
+    SHORTNAME: TABPFN
+  FastText:
+    SHORTNAME: FASTTEXT
 
 
 # GENERATION PHASE

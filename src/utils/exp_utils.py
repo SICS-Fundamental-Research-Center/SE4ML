@@ -1,20 +1,101 @@
 #!/usr/bin/env python3
 
+import pandas as pd
+import logging
+import yaml
+import itertools
 from enricher import EnricherOpenFE, EnricherSE
 
-def eval_enrich(model: str, config_path: str) -> None:
+
+logger = logging.getLogger(__name__)
+
+def exp_config_enum(exp_config_path: str) -> dict:
+    with open(exp_config_path, "r") as config_file:
+        config = yaml.safe_load(config_file)
+
+    config_enums = {}
+    
+    for exp_item in config.get("EXP_QUEUE"):
+        item_spec = config.get("EXP_POOL").get(exp_item)
+        spec_keys = item_spec.keys()
+        spec_values = item_spec.values()
+        val_enums = itertools.product(*spec_values)
+        spec_enums = [
+            dict(zip(spec_keys, val_enum)) for val_enum in val_enums
+        ]
+        config_enums[exp_item] = spec_enums
+
+    return config_enums
+
+
+
+def config_inject(default_config: dict, inject_entries: dict) -> dict:
+    config = default_config.copy()
+    for k, v in inject_entries.items():
+        assert k in default_config, f"Key {k} not found in default config."
+        config[k] = v
+    return config
+
+
+def eval_enrich(model: str, 
+                config_path: str, 
+                exp_config_path: str) -> None:
+    
+    with open(config_path, "r") as config_file:
+        default_config = yaml.safe_load(config_file)
+    
+    config_enums = exp_config_enum(exp_config_path=exp_config_path)
 
     model_dict = {
         "openfe": EnricherOpenFE,
         "se": EnricherSE,
     }
 
-    enricher = model_dict[model](config_path=config_path)
+    for exp_item, exp_enums in config_enums.items():
+        exp_records = {
+            "spec": [],
+            "pre_score": [],
+            "post_score": [],
+            "improvement": []
+        }
+        for exp_enum in exp_enums:
+            exp_signature = '_'.join(v for v in exp_enum.values())
+            injected_config = config_inject(
+                default_config=default_config,
+                inject_entries=exp_enum
+            )
 
-    enricher.data_init()
-    enricher.enrich()
+            enricher = model_dict[model](config=injected_config)
 
-    _ = enricher.pre_eval(method=model)
-    _ = enricher.post_eval(method=model)
+            enricher.data_init()
+            enricher.enrich()
+            pre_score = enricher.pre_eval(method=model)
+            post_score = enricher.post_eval(method=model)
 
-    enricher.report()
+            improvement = (post_score - pre_score)
+            exp_records["spec"].append(exp_signature)
+            exp_records["pre_score"].append(pre_score)
+            exp_records["post_score"].append(post_score)
+            exp_records["improvement"].append(improvement)
+
+            enricher.report()
+    
+        exp_df = pd.DataFrame(exp_records)
+        logger.info(
+            f"Experiment {exp_item} completed. "
+            f"Results:\n{exp_df}"
+        )
+
+
+
+    
+
+    # enricher = model_dict[model](config_path=config_path)
+
+    # enricher.data_init()
+    # enricher.enrich()
+
+    # _ = enricher.pre_eval(method=model)
+    # _ = enricher.post_eval(method=model)
+
+    # enricher.report()

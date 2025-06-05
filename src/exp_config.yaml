@@ -1,0 +1,19 @@
+EXP_QUEUE:
+  - german_vary_ml_models
+
+
+EXP_POOL:
+  german_vary_ml_models:
+    DATASET:
+      - german
+    EVAL_METRIC: 
+      - f1_macro
+    LLM_MODEL: 
+      - Qwen3-235B-A22B
+    ML_MODEL:
+      - XGBoost
+      - FTTransformer
+      - LinearModel
+      - NeuralNetTorch
+
+

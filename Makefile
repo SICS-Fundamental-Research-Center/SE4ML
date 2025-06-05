@@ -2,6 +2,10 @@ clean_ml:
 	@echo "Cleaning up saved ML models..."
 	rm -rf src/AutogluonModels
 
+clean_eval:
+	@echo "Cleaning up ML models for evaluation..."
+	rm -rf src/AutogluonModels/*/eval
+
 clean_llm:
 	@echo "Cleaning up LLM cache..."
 	rm -rf data/*/llm_cache

@@ -20,4 +20,7 @@ SE_ROOT = os.path.join(PROJECT_ROOT, "src")
 if __name__ == "__main__":
 
     config_path = os.path.join(SE_ROOT, "config.yaml")
-    exp_utils.eval_enrich(model="se", config_path=config_path)
+    exp_config_path = os.path.join(SE_ROOT, "exp_config.yaml")
+    exp_utils.eval_enrich(model="se", 
+                          config_path=config_path,
+                          exp_config_path=exp_config_path)

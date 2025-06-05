@@ -7,9 +7,8 @@ from pathlib import Path
 
 class SEParams:
 
-    def __init__(self, config_path: str) -> None:
-        with open(config_path, "r") as config_file:
-            self.config = yaml.safe_load(config_file)
+    def __init__(self, config: dict) -> None:
+        self.config = config
         
         """
         Runtime parameters for SE4ML.

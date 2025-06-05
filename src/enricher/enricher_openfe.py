@@ -5,8 +5,8 @@ from openfe import OpenFE, tree_to_formula, transform
 
 class EnricherOpenFE(EnricherBase):
     
-    def __init__(self, config_path: str) -> None:
-        super().__init__(config_path=config_path)
+    def __init__(self, config: str) -> None:
+        super().__init__(config=config)
         self.ofe = OpenFE()
 
         """ Parameters """

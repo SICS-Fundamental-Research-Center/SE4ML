@@ -6,11 +6,11 @@ from utils import se_utils, SEParams
 
 class EnricherSE(EnricherBase):
     
-    def __init__(self, config_path: str) -> None:
-        super().__init__(config_path=config_path)
+    def __init__(self, config) -> None:
+        super().__init__(config=config)
 
         """ Parameters """
-        self.se_params = SEParams(config_path=config_path)
+        self.se_params = SEParams(config=config)
 
         # Generation phase
         self.qualified_candidates = []
