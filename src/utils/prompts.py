@@ -80,7 +80,11 @@ You should return a **LIST** of pandas-compatible Python **lambda functions** (o
 ######################
 --- METADATA ---
 ######################
+**Dataset Description**
 {metadata}
+
+**Attribute Description**
+{meta_attrs}
 
 ######################
 --- DATA_SAMPLES ---
@@ -195,7 +199,11 @@ You will receive:
 ######################
 --- BASE_METADATA ---
 ######################
+**Dataset Desctiption**
 {metadata}
+
+**Attribute Desctiption**
+{meta_attrs}
 
 ######################
 --- CANDIDATE_FEATURES ---

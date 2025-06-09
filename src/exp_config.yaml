@@ -1,22 +1,45 @@
 EXP_QUEUE:
-  - german_vary_ml_models
+  # - openfe_standalone
+  - german_empty_base
 
 
 EXP_POOL:
-  german_vary_ml_models:
-    BASELINE:
-      - openfe
-      - se
-    DATASET:
-      - german
-    EVAL_METRIC: 
-      - f1_macro
-    LLM_MODEL: 
-      - Qwen3-235B-A22B
+  openfe_standalone:
+    BASE_SCHEMA:
+      - full_base
     ML_MODEL:
       - XGBoost
-      - FTTransformer
-      - LinearModel
-      - NeuralNetTorch
+    BASELINE:
+      - openfe
+    SELECTION_BUDGET:
+      - 2
+      - 4
+      - 8
+      - 15
+  german_vary_ml_models:
+    ENABLE_HPO:
+      - True
+      # - False
+    BASELINE:
+      - se
+      # - openfe
+    ML_MODEL:
+      - XGBoost
+      # - FTTransformer
+      # - LinearModel
+      # - NeuralNetTorch
+  german_empty_base:
+    BASE_SCHEMA:
+      - empty_base
+    ML_MODEL: 
+      - XGBoost
+    BASELINE: 
+      - se
+    SELECTION_BUDGET:
+      # - 2
+      # - 4
+      # - 8
+      - 16
+    
 
 

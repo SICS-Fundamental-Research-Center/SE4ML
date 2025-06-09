@@ -1,16 +1,31 @@
 # COMMON:
 RANDOM_SEED: 42
 BASELINE: se
-ENABLE_HPO: True
+ENABLE_HPO: False
 
 
 # DATASET
 DATASET: german
+NUM_BINS: 10
+VAL_LEN_RATIO: 0.05
+BASE_SCHEMA: full_base
 DATASET_POOL:
   german:
     DATA_FILE: main.csv
-    METADATA_FILE: meta.json
-    Target: class
+    META_DATA_FILE: meta.json
+    META_ATTR_FILE: meta_attr.json
+    TARGET: class
+    BASE_SCHEMA_MODE: empty_base
+    BASE_SCHEMA_MODE_POOL:
+      empty_base: ["class"]
+      full_base: ["Status of existing checking account","Duration","Credit history",
+        "Purpose","Credit amount","Savings account/bonds",
+        "Present employment since","Installment rate","personal status",
+        "Other debtors","Present residence since","Property",
+        "Age","Other installment plans","Housing",
+        "Number of existing credits","Job","Number of people",
+        "Telephone","foreign worker","class"]
+      customized_1: []
   
 
 # LLM CONFIG
@@ -65,6 +80,8 @@ ML_MODEL_POOL:
 PREFILTERING_EPSILON: 20
 GEN_SAMPLING_TEMPERATURE: 1.1
 AGGREGATION_LOWER_BAR: 10
+NULL_TEST_SCALE: [2,2]  # Test times, satisfying times.
+NULL_TEST_THRESHOLD: 0
 
 # SELECTION PHASE
 SELECTION_BUDGET: 2

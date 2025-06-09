@@ -9,11 +9,12 @@ from autogluon.tabular import TabularPredictor
 from sklearn.metrics import mutual_info_score
 from sklearn.feature_selection import mutual_info_classif
 from sklearn.feature_selection import mutual_info_regression
+from sklearn.metrics.cluster import adjusted_mutual_info_score
 from sklearn.ensemble import RandomForestClassifier
+from sklearn.preprocessing import KBinsDiscretizer
 from sklearn.model_selection import train_test_split
 from sklearn.compose import make_column_selector as selector
 from sklearn.compose import ColumnTransformer
-from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import OrdinalEncoder, StandardScaler
 from sklearn.model_selection import KFold
 from . import prompts, common, SEParams
@@ -25,7 +26,8 @@ logger = logging.getLogger(__name__)
 
 
 def sample_data(hot_data: pd.DataFrame, 
-                params: SEParams) -> pd.DataFrame:
+                hot_binned_data: pd.DataFrame,
+                params: SEParams) -> (pd.DataFrame, pd.DataFrame):
     logger.info("Starting data generation...")
 
     # Integrety checks.
@@ -33,9 +35,31 @@ def sample_data(hot_data: pd.DataFrame,
         f"Target {params.target} not in data columns."
     
     # Load the sampled data if it exists to avoid recomputation.
-    if os.path.exists(params.gen_sampled_data_file):
+    if os.path.exists(params.gen_sampled_data_file) and \
+        os.path.exists(params.gen_sampled_binned_data_file):
         logger.info(f"Loading sampled data from {params.gen_sampled_data_file}")
-        return pd.read_csv(params.gen_sampled_data_file)
+        logger.info(f"Loading sampled binned data from {params.gen_sampled_binned_data_file}")
+        return pd.read_csv(params.gen_sampled_data_file), \
+            pd.read_csv(params.gen_sampled_binned_data_file)
+
+    # Project the hot data to the base schema.
+    hot_data_proj = hot_data[params.base_schema].copy()
+    if len(hot_data_proj.columns) <= 1:  
+        # The case when the base schema contains only the target column.
+        logger.info("Base schema contains only the target column. Random sampling will be performed.")
+        hot_data_sample = hot_data.sample(frac=0.1, random_state=params.random_seed)
+        hot_binned_data_sample = hot_binned_data.sample(frac=0.1, random_state=params.random_seed)
+        hot_data_sample.reset_index(drop=True, inplace=True)
+        hot_binned_data_sample.reset_index(drop=True, inplace=True)
+
+        if not os.path.exists(params.generation_home):
+            os.makedirs(params.generation_home)
+        hot_data_sample.to_csv(params.gen_sampled_data_file, index=False)
+        logger.info(f"Saved sampled data to {params.gen_sampled_data_file}")
+        hot_binned_data_sample.to_csv(params.gen_sampled_binned_data_file, index=False)
+        logger.info(f"Saved sampled binned data to {params.gen_sampled_binned_data_file}")
+        return hot_data_sample, hot_binned_data_sample
+
 
     # Train or load the predictor.
     if os.path.exists(params.gen_sampling_ml_model_path):
@@ -47,7 +71,7 @@ def sample_data(hot_data: pd.DataFrame,
                 label=params.target, 
                 eval_metric=params.eval_metric,
                 path=params.gen_sampling_ml_model_path).fit(
-                    train_data=hot_data,
+                    train_data=hot_data_proj,
                     hyperparameters={params.ml_model_shortname: {}},
                     presets='best_quality')
         else:
@@ -55,12 +79,12 @@ def sample_data(hot_data: pd.DataFrame,
                 label=params.target, 
                 eval_metric=params.eval_metric,
                 path=params.gen_sampling_ml_model_path).fit(
-                    train_data=hot_data,
+                    train_data=hot_data_proj,
                     hyperparameters={params.ml_model_shortname: {}})
 
 
     # Compute the prediction probabilities.
-    predict_prob = predictor.predict_proba(data=hot_data)
+    predict_prob = predictor.predict_proba(data=hot_data_proj)
     
     # Preprocessing: remove 0s to avoid log(0) errors.
     predict_prob = predict_prob.replace(0, 1e-2)
@@ -72,10 +96,13 @@ def sample_data(hot_data: pd.DataFrame,
     predict_prob["loss"] = predict_prob.apply(
         lambda row: -np.log(row[row["class"]]), axis=1)
 
+
     # Weighted softmax.
     predict_prob["loss"] *= params.gen_sampling_temperature
     predict_prob["softmax_loss"] =  np.exp(predict_prob["loss"]) / \
             np.sum(np.exp(predict_prob["loss"]))
+
+    print(predict_prob)
 
     # Accept-reject sampling.
     np.random.seed(params.random_seed)
@@ -83,19 +110,78 @@ def sample_data(hot_data: pd.DataFrame,
     random_indicators /= random_indicators.sum()
     tuple_probs = predict_prob["softmax_loss"].to_numpy()
     accept_vec = random_indicators < tuple_probs
+    logger.info(tuple_probs)
+
     sampled_data = hot_data[accept_vec]
     sampled_data.reset_index(drop=True, inplace=True)
+    sampled_binned_data = hot_binned_data[accept_vec]
+    sampled_binned_data.reset_index(drop=True, inplace=True)
 
     # Saved sampled data.
     if not os.path.exists(params.generation_home):
         os.makedirs(params.generation_home)
-    logger.info(f"Saving sampled data to {params.gen_sampled_data_file}")
     sampled_data.to_csv(params.gen_sampled_data_file, index=False)
+    logger.info(f"Saved sampled data to {params.gen_sampled_data_file}")
+    sampled_binned_data.to_csv(params.gen_sampled_binned_data_file, index=False)
+    logger.info(f"Saved sampled binned data to {params.gen_sampled_binned_data_file}")
 
-    return sampled_data
+    return sampled_data, sampled_binned_data
+
+
+def external_feat_extraction(
+    sampled_binned_data: pd.DataFrame, 
+    params: SEParams) -> list:
+
+    """
+    I(Y;X|R) = I(Y;X,R) - I(Y;R)
+    """
+
+    # Check whether the external features file exists.
+    if os.path.exists(params.gen_ext_feat_file):
+        logger.info(f"Loading external features from {params.gen_ext_feat_file}")
+        with open(params.gen_ext_feat_file, "r") as f:
+            extracted_feats = json.load(f)
+            return extracted_feats
+
+    assert len(params.base_schema) >= 1, f"invalid base schema: {params.base_schema}"
+    ext_feats = list(set(sampled_binned_data.columns.tolist()) - set(params.base_schema))
+    base_feats = list(set(params.base_schema) - set([params.target]))
+
+    # Compute I(Y;R)
+    I_YR = 0  # I(Y; R) default 0 (when the base schema contains only the target column)
+    joint_base = None
+    label_series = sampled_binned_data[params.target].astype(str)
+    if len(base_feats) > 0:
+        joint_base = \
+            sampled_binned_data[params.base_schema].astype(str).agg('-'.join, axis=1)
+        I_YR = adjusted_mutual_info_score(joint_base, label_series)
+
+    # Compute I(Y;X|R)
+    extracted_features = []
+    for ext_feat in ext_feats:
+        series_x = sampled_binned_data[ext_feat].astype(str)
+        if joint_base is not None:    
+            series_x = series_x + "-" + joint_base
+        ami = adjusted_mutual_info_score(series_x, label_series)
+        logger.info(
+            f"Adjusted mutual information for feature {ext_feat} is : {ami:.4f}"
+        )
+        if ami > params.null_test_threshold:
+            extracted_features.append(ext_feat)
+            logger.info(f"Extracted feature {ext_feat} with AMI = {ami}")
+
+    # Save the extracted features.
+    if not os.path.exists(params.generation_home):
+        os.makedirs(params.generation_home)
+    with open(params.gen_ext_feat_file, "w", encoding="utf-8") as f:
+        json.dump(extracted_features, f)
+
+    return extracted_features
+
 
 
 def get_aggregation_operators(sampled_data: pd.DataFrame,
+                              data_schema: list,
                               params: SEParams) -> list:
     logger.info("Starting feature aggregation...")
     
@@ -109,14 +195,24 @@ def get_aggregation_operators(sampled_data: pd.DataFrame,
     # Load the metadata and sampled data.
     with open(params.metadata_path, "r", encoding="utf-8") as f:
         metadata_str = f.read()
-    data_samples_str = sampled_data.to_csv(index=False)
+    with open(params.meta_attr_path, "r") as f:
+        meta_attrs = json.load(f)
+    selected_meta_attrs = []
+    for ds in data_schema:
+        if ds in meta_attrs:
+            selected_meta_attrs.append(meta_attrs[ds])
+    meta_attrs_str = json.dumps(selected_meta_attrs, indent=2)
+    data_samples_str = sampled_data[data_schema+[params.target]].to_csv(index=False)
     
     # Columns that are available for aggregation.
-    agg_columns = sampled_data.columns.tolist().remove(params.target)
+    agg_columns = data_schema
+    if params.target in agg_columns:
+        agg_columns.remove(params.target)
 
     # Prepare the prompt for feature aggregation.
     agg_prompt = prompts.PROMPTS["FEAT_AGG"].format(
         metadata=metadata_str,
+        meta_attrs=meta_attrs_str,
         data_samples=data_samples_str,
         target=params.target,
         min_length=params.aggregation_lower_bar,
@@ -142,6 +238,7 @@ def get_aggregation_operators(sampled_data: pd.DataFrame,
 
 
 def transform(df: pd.DataFrame, 
+              data_schema: list,
               feature_specs: list,
               tag: str,
               params: SEParams) -> (pd.DataFrame, list):
@@ -154,7 +251,7 @@ def transform(df: pd.DataFrame,
         new_features = list(set(gen_agg_data.columns) - set(df.columns))
         return gen_agg_data, new_features
 
-    result_df = df.copy()
+    result_df = df[data_schema].copy()
     new_features = []
 
     # Transform for each feature spec.
@@ -236,13 +333,13 @@ def compute_mi(df: pd.DataFrame,
     
     # Compute the mutual information.
     if feature_type == "cat" and target_type == "cat":
-        return mi_cat_cat(df[feature], df[target])
+        return mi_cat_cat(df.loc[:, feature], df.loc[:, target])
     elif feature_type == "num" and target_type == "num":
-        return mi_num_num(df[feature], df[target])
+        return mi_num_num(df.loc[:, feature], df.loc[:, target])
     elif feature_type == "num" and target_type == "cat":
-        return mi_num_cat(df[feature], df[target])
+        return mi_num_cat(df.loc[:, feature], df.loc[:, target])
     elif feature_type == "cat" and target_type == "num":
-        return mi_num_cat(df[target], df[feature])
+        return mi_num_cat(df.loc[:, target], df.loc[:, feature])
     else:
         raise ValueError(f"Unsupported feature/target types: {feature_type}, {target_type}")
         

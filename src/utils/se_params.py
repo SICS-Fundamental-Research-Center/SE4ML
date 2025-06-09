@@ -20,18 +20,31 @@ class SEParams:
         
         # Dataset parameters.
         self.dataset_name = self.config.get("DATASET")
+        self.num_bins = self.config.get("NUM_BINS")
+        self.val_len_ratio = self.config.get("VAL_LEN_RATIO")
         self.data_file = self.config.get("DATASET_POOL") \
                                     .get(self.dataset_name) \
                                     .get("DATA_FILE")
-        self.metadata_file = self.config.get("DATASET_POOL") \
+        self.meta_data_file = self.config.get("DATASET_POOL") \
                                     .get(self.dataset_name) \
-                                    .get("METADATA_FILE")
+                                    .get("META_DATA_FILE")
+        self.meta_attr_file = self.config.get("DATASET_POOL") \
+                                    .get(self.dataset_name) \
+                                    .get("META_ATTR_FILE")
         self.data_home = os.path.join(self.PROJECT_ROOT, "data", self.dataset_name)
         self.dataset_path = os.path.join(self.data_home, self.data_file)
-        self.metadata_path = os.path.join(self.data_home, self.metadata_file)
+        self.metadata_path = os.path.join(self.data_home, self.meta_data_file)
+        self.meta_attr_path = os.path.join(self.data_home, self.meta_attr_file)
         self.target = self.config.get("DATASET_POOL") \
                                  .get(self.dataset_name) \
-                                 .get("Target")
+                                 .get("TARGET")
+        self.base_schema_mode = self.config.get("DATASET_POOL") \
+                                           .get(self.dataset_name) \
+                                           .get("BASE_SCHEMA_MODE")
+        self.base_schema = self.config.get("DATASET_POOL") \
+                                      .get(self.dataset_name) \
+                                      .get("BASE_SCHEMA_MODE_POOL") \
+                                      .get(self.base_schema_mode)
 
         # LLM parameters.
         self.llm_model = self.config.get("LLM_MODEL")
@@ -61,6 +74,8 @@ class SEParams:
         self.prefiltering_epsilon = self.config.get("PREFILTERING_EPSILON")
         self.aggregation_lower_bar = self.config.get("AGGREGATION_LOWER_BAR")
         self.selection_budget = self.config.get("SELECTION_BUDGET")
+        self.null_test_time, self.null_satisfying_time = self.config.get("NULL_TEST_SCALE")
+        self.null_test_threshold = self.config.get("NULL_TEST_THRESHOLD")
 
         # Selection parameters.
         self.selection_home = os.path.join(self.data_home, "selection")
@@ -71,7 +86,8 @@ class SEParams:
 
         hpo_status = "enableHPO" if self.enable_hpo else "disableHPO"
         self.signature = (
-            f"{hpo_status}_{self.dataset_name}_{self.llm_model}_"
+            f"{hpo_status}_{self.base_schema_mode}_{self.dataset_name}_"
+            f"{self.llm_model}_{self.null_test_threshold}_{self.num_bins}_"
             f"{self.ml_model_shortname}_{self.eval_metric}_"
             f"{self.test_ratio}_{self.valid_ratio}_{self.num_folds}_"
             f"{self.gen_sampling_temperature}_{self.prefiltering_epsilon}_"
@@ -84,6 +100,14 @@ class SEParams:
         self.gen_sampled_data_file = os.path.join(
             self.generation_home, 
             f"sampled_{self.signature}.csv"
+        )
+        self.gen_ext_feat_file = os.path.join(
+            self.generation_home, 
+            f"external_features_{self.signature}.json"
+        )
+        self.gen_sampled_binned_data_file = os.path.join(
+            self.generation_home, 
+            f"sampled_binned_{self.signature}.csv"
         )
         self.gen_sampling_ml_model_path = os.path.join(
             self.ml_model_home,

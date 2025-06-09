@@ -4,6 +4,7 @@ import os
 import yaml
 from . import se_generation, se_selection, SEParams
 import pandas as pd
+from sklearn.preprocessing import KBinsDiscretizer
 import logging
 import warnings
 
@@ -12,6 +13,7 @@ logger = logging.getLogger(__name__)
 
 
 def generation(hot_data: pd.DataFrame, 
+               hot_binned_data: pd.DataFrame,
                test_data: pd.DataFrame,
                params: SEParams) -> (list, pd.DataFrame, pd.DataFrame):
     """
@@ -43,31 +45,40 @@ def generation(hot_data: pd.DataFrame,
         return qualified_candidates, qualified_aug_data_hot, qualified_aug_data_test
 
 
-    base_features, cand_features = hot_data.columns.tolist(), []
+    base_features, cand_features = params.base_schema, []
 
     # 1. Data sampling.
-    sampled_set = se_generation.sample_data(
-        hot_data=hot_data, 
+    sampled_set, sampled_binned_set = se_generation.sample_data(
+        hot_data=hot_binned_data,
+        hot_binned_data=hot_binned_data,
         params=params
     )
 
-    # 2. TODO: External feature extraction.
+    # 2. External feature extraction.
+    external_feature_list = se_generation.external_feat_extraction(
+        sampled_binned_data=sampled_binned_set,
+        params=params
+    )
+    cand_features.extend(external_feature_list)
 
     # 3. Feature aggregation.
     agg_ops = se_generation.get_aggregation_operators(
         sampled_data=sampled_set, 
+        data_schema=base_features + cand_features,
         params=params
     )
 
     # 4. Data population.
     qualified_aug_data_hot, agg_feats_hot = se_generation.transform(
         df=hot_data, 
+        data_schema=base_features + cand_features,
         feature_specs=agg_ops, 
         tag="hot",
         params=params
     )
     qualified_aug_data_test, agg_feats_test = se_generation.transform(
         df=test_data, 
+        data_schema=base_features + cand_features,
         feature_specs=agg_ops, 
         tag="test",
         params=params

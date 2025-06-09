@@ -163,11 +163,15 @@ def suggest_by_llm(iter_num: int,
     # Load the metadata and the sampled data.
     with open(params.metadata_path, "r", encoding="utf-8") as f:
         metadata_str = f.read()
+    with open(params.meta_attr_path, "r", encoding="utf-8") as f:
+        meta_attrs_str = f.read()
+    
     data_samples_str = data_sample.to_csv(index=False)
 
     # Prepare the prompt for feature suggestion.
     suggestion_prompt = prompts.PROMPTS["SUGGEST"].format(
         metadata=metadata_str,
+        meta_attrs=meta_attrs_str,
         data_samples=data_samples_str,
         target=params.target,
         domain=str(candidate_feats),

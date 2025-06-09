@@ -3,6 +3,7 @@
 import os
 import pandas as pd
 from sklearn.model_selection import train_test_split
+from sklearn.preprocessing import KBinsDiscretizer
 from autogluon.tabular import TabularPredictor
 from pathlib import Path
 import shutil
@@ -18,9 +19,22 @@ class EnricherBase:
         self.config = config        
         
         self.dataset = self.config.get("DATASET")
+        
+        self.num_bins = self.config.get("NUM_BINS")
+        self.val_len_ratio = self.config.get("VAL_LEN_RATIO")
+        self.data_file = self.config.get("DATASET_POOL") \
+                             .get(self.config.get("DATASET")) \
+                             .get("DATA_FILE")
         self.target = self.config.get("DATASET_POOL") \
                                  .get(self.config.get("DATASET")) \
-                                 .get("Target")
+                                 .get("TARGET")
+        self.base_schema_mode = self.config.get("DATASET_POOL") \
+                                           .get(self.dataset) \
+                                           .get("BASE_SCHEMA_MODE")
+        self.base_schema = self.config.get("DATASET_POOL") \
+                                      .get(self.dataset) \
+                                      .get("BASE_SCHEMA_MODE_POOL") \
+                                      .get(self.base_schema_mode)
         self.selection_budget = self.config.get("SELECTION_BUDGET")
 
         self.test_ratio = self.config.get("TEST_RATIO")
@@ -34,11 +48,10 @@ class EnricherBase:
                                              .get(self.ml_model) \
                                              .get("SHORTNAME")
 
-        self.auto_clean = self.config.get("AUTOCLEAN")
 
         self.PROJECT_ROOT = Path(__file__).resolve().parent.parent.parent
         self.data_home = os.path.join(self.PROJECT_ROOT, "data", self.dataset)
-        self.data_path = os.path.join(self.data_home, "main.csv")
+        self.data_path = os.path.join(self.data_home, self.data_file)
         self.model_home = os.path.join(self.PROJECT_ROOT, 
                                        "src/AutogluonModels", 
                                        self.dataset, 
@@ -46,17 +59,39 @@ class EnricherBase:
                                        self.ml_model)
 
         self.data, self.data_hot, self.data_test = None, None, None
+        self.binned_data, self.binned_data_hot, self.binned_data_test = None, None, None
         self.data_hot_aug, self.data_test_aug = None, None
         self.pre_score, self.post_score = None, None
+
+        self.discretizer = KBinsDiscretizer(n_bins=self.num_bins, encode="ordinal", strategy="quantile")
 
     def enrich(self) -> None:
         raise NotImplementedError("The method enrich() is not implemented.")
 
+    def discretize_features(self, fields: list) -> None:
+        for f in fields:
+            # Determine whether f is categorical.
+            n_unique = self.data[f].nunique()
+            if n_unique >= self.num_bins and n_unique / len(self.data) >= self.val_len_ratio:
+                self.binned_data[[f]] = \
+                    self.discretizer.fit_transform(self.binned_data[[f]]).astype(str)
+                logger.info(f"Discretized feature {f} into {self.num_bins} bins")
+    
     def data_init(self) -> None:
         self.data = pd.read_csv(self.data_path)
+        
+        # Discretize numerical features.
+        self.binned_data = self.data.copy()
+        self.discretize_features(self.data.columns.tolist())
+
+        # Split the data.
         self.data_hot, self.data_test = train_test_split(
             self.data, test_size=self.test_ratio, random_state=self.random_seed
         )
+        self.binned_data_hot, self.binned_data_test = train_test_split(
+            self.binned_data, test_size=self.test_ratio, random_state=self.random_seed
+        )
+
 
     def eval(self, 
              data_hot: pd.DataFrame, 
@@ -86,7 +121,14 @@ class EnricherBase:
             return predictor.evaluate(data=data_test)[self.eval_metric]
 
     def pre_eval(self, method) ->float:
-        self.pre_score = self.eval(self.data_hot, self.data_test, method, "pre")
+        if len(self.base_schema) == 1:
+            # Empty feature.
+            logger.warning("Base schema is empty, skip the pre-eval")
+            self.pre_score = 0
+            return self.pre_score
+        
+        self.pre_score = self.eval(self.data_hot[self.base_schema], 
+                                   self.data_test[self.base_schema], method, "pre")
         return self.pre_score
 
     def post_eval(self, method) -> float:
@@ -95,7 +137,7 @@ class EnricherBase:
 
     def report(self) -> None:
         assert self.pre_score is not None and self.post_score is not None, \
-            "Pre or post evaluation score is None."
+            f"Pre evaluation score: {self.pre_score} or post evaluation score: {self.post_score} is None."
         
         improvement = (self.post_score - self.pre_score) * 100
         logger.info(
