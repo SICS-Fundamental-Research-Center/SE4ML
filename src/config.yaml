@@ -10,10 +10,20 @@ NUM_BINS: 10
 VAL_LEN_RATIO: 0.05
 BASE_SCHEMA: full_base
 DATASET_POOL:
+  adult:
+    DATA_FILE: main.csv
+    META_DATA_FILE: meta.json
+    META_ATTR_FILE: meta_attr.csv
+    TARGET: income
+    BASE_SCHEMA_MODE: full_base
+    BASE_SCHEMA_MODE_POOL:
+      empty_base: ["income"]
+      full_base: ["age","workclass","fnlwgt","education","education-num","marital-status","occupation","relationship","race","sex","capital-gain","capital-loss","hours-per-week","native-country","income"]
+      customized_1: []
   german:
     DATA_FILE: main.csv
     META_DATA_FILE: meta.json
-    META_ATTR_FILE: meta_attr.json
+    META_ATTR_FILE: meta_attr.csv
     TARGET: class
     BASE_SCHEMA_MODE: empty_base
     BASE_SCHEMA_MODE_POOL:
@@ -87,4 +97,4 @@ NULL_TEST_THRESHOLD: 0
 SELECTION_BUDGET: 2
 RANDOM_FOREST_SUGGESTION_BUDGET: 1
 LLM_SUGGESTION_BUDGET: 1
-SEL_MAX_SAMPLE_SIZE: 5000
+SEL_MAX_SAMPLE_SIZE: 1000

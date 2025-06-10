@@ -1,10 +1,13 @@
 EXP_QUEUE:
   # - openfe_standalone
-  - german_empty_base
+  # - german_empty_base
+  - adult_standalone
 
 
 EXP_POOL:
   openfe_standalone:
+    DATASET: 
+      - adult
     BASE_SCHEMA:
       - full_base
     ML_MODEL:
@@ -13,9 +16,23 @@ EXP_POOL:
       - openfe
     SELECTION_BUDGET:
       - 2
-      - 4
-      - 8
-      - 15
+      # - 4
+      # - 8
+      # - 15
+  adult_standalone:
+    DATASET: 
+      - adult
+    BASE_SCHEMA:
+      - full_base
+    ML_MODEL:
+      - XGBoost
+      # - FTTransformer
+      # - LinearModel
+      # - NeuralNetTorch
+    BASELINE:
+      - se
+    SELECTION_BUDGET:
+      - 5
   german_vary_ml_models:
     ENABLE_HPO:
       - True
@@ -39,7 +56,6 @@ EXP_POOL:
       # - 2
       # - 4
       # - 8
-      - 16
-    
+      - 28
 
 

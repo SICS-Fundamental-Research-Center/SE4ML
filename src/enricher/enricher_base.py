@@ -23,7 +23,7 @@ class EnricherBase:
         self.num_bins = self.config.get("NUM_BINS")
         self.val_len_ratio = self.config.get("VAL_LEN_RATIO")
         self.data_file = self.config.get("DATASET_POOL") \
-                             .get(self.config.get("DATASET")) \
+                             .get(self.dataset) \
                              .get("DATA_FILE")
         self.target = self.config.get("DATASET_POOL") \
                                  .get(self.config.get("DATASET")) \

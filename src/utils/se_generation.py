@@ -102,8 +102,6 @@ def sample_data(hot_data: pd.DataFrame,
     predict_prob["softmax_loss"] =  np.exp(predict_prob["loss"]) / \
             np.sum(np.exp(predict_prob["loss"]))
 
-    print(predict_prob)
-
     # Accept-reject sampling.
     np.random.seed(params.random_seed)
     random_indicators = np.random.rand(len(hot_data))
@@ -113,8 +111,10 @@ def sample_data(hot_data: pd.DataFrame,
     logger.info(tuple_probs)
 
     sampled_data = hot_data[accept_vec]
+    sampled_data = sampled_data[:1000]
     sampled_data.reset_index(drop=True, inplace=True)
     sampled_binned_data = hot_binned_data[accept_vec]
+    sampled_binned_data = sampled_binned_data[:1000]
     sampled_binned_data.reset_index(drop=True, inplace=True)
 
     # Saved sampled data.
@@ -196,12 +196,7 @@ def get_aggregation_operators(sampled_data: pd.DataFrame,
     with open(params.metadata_path, "r", encoding="utf-8") as f:
         metadata_str = f.read()
     with open(params.meta_attr_path, "r") as f:
-        meta_attrs = json.load(f)
-    selected_meta_attrs = []
-    for ds in data_schema:
-        if ds in meta_attrs:
-            selected_meta_attrs.append(meta_attrs[ds])
-    meta_attrs_str = json.dumps(selected_meta_attrs, indent=2)
+        meta_attrs_str = f.read()
     data_samples_str = sampled_data[data_schema+[params.target]].to_csv(index=False)
     
     # Columns that are available for aggregation.
@@ -264,6 +259,12 @@ def transform(df: pd.DataFrame,
             continue
         
         try:
+            # If the operator considers the target, skip it.
+            if f"df[\'{params.target}\']" in lambda_str or \
+                f"df[\"{params.target}\"]" in lambda_str:
+                logger.warning(f"Skipping feature '{name}' that considers target.")
+                continue
+
             # Evaluate the lambda string safely
             func = eval(lambda_str, {"np": np, "pd": pd})
             
