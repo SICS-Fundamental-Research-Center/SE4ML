@@ -17,6 +17,10 @@ class EnricherOpenFE(EnricherBase):
         assert self.data_test is not None, "data_test is None. Please call data_init() first."
         assert self.target in self.data_hot.columns, f"Target {self.target} not in data_hot columns."
 
+        # Projection
+        self.data_hot = self.data_hot[self.base_schema]
+        self.data_test = self.data_test[self.base_schema]
+
         train_x = self.data_hot.drop(columns=[self.target])
         train_y = self.data_hot[self.target]
 
