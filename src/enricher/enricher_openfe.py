@@ -21,6 +21,8 @@ class EnricherOpenFE(EnricherBase):
         self.data_hot = self.data_hot[self.base_schema]
         self.data_test = self.data_test[self.base_schema]
 
+        # columns_to_drop = list(set(self.data_hot.columns) - set(self.base_schema))
+
         train_x = self.data_hot.drop(columns=[self.target])
         train_y = self.data_hot[self.target]
 
@@ -30,3 +32,9 @@ class EnricherOpenFE(EnricherBase):
             transform(self.data_hot, self.data_test,
                       self.ofe.new_features_list[:self.selection_budget], 
                       n_jobs=self.n_jobs)
+        
+        # # Drop columns that are not in the base schema
+        # self.data_hot_aug.drop(columns=columns_to_drop, inplace=True, errors='ignore')
+        # self.data_test_aug.drop(columns=columns_to_drop, inplace=True, errors='ignore')
+
+        # print(self.data_hot_aug.columns.tolist())

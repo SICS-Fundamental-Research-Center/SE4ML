@@ -18,8 +18,16 @@ DATASET_POOL:
     BASE_SCHEMA_MODE: full_base
     BASE_SCHEMA_MODE_POOL:
       empty_base: ["income"]
-      full_base: ["age","workclass","fnlwgt","education","education-num","marital-status","occupation","relationship","race","sex","capital-gain","capital-loss","hours-per-week","native-country","income"]
+      full_base: ["age","workclass","fnlwgt","education","education_num","marital_status","occupation","relationship","race","sex","capital_gain","capital_loss","hours_per_week","native_country","income"]
       customized_1: []
+  school:
+    DATA_FILE: main.csv
+    META_DATA_FILE: meta.json
+    META_ATTR_FILE: meta_attr.csv
+    TARGET: class
+    BASE_SCHEMA_MODE: custom_1
+    BASE_SCHEMA_MODE_POOL:
+      custom_1: ["DBN","School_Name","School_Type","Total_Parent_Response_Rate","Total_Teacher_Response_Rate","Total_Student_Response_Rate","class"]
   german:
     DATA_FILE: main.csv
     META_DATA_FILE: meta.json
@@ -87,7 +95,7 @@ ML_MODEL_POOL:
 
 
 # GENERATION PHASE
-PREFILTERING_EPSILON: 20
+PREFILTERING_EPSILON: 0.1
 GEN_SAMPLING_TEMPERATURE: 1.1
 AGGREGATION_LOWER_BAR: 10
 NULL_TEST_SCALE: [2,2]  # Test times, satisfying times.
@@ -97,4 +105,4 @@ NULL_TEST_THRESHOLD: 0
 SELECTION_BUDGET: 2
 RANDOM_FOREST_SUGGESTION_BUDGET: 1
 LLM_SUGGESTION_BUDGET: 1
-SEL_MAX_SAMPLE_SIZE: 1000
+SEL_MAX_SAMPLE_SIZE: 500

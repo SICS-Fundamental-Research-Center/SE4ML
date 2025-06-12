@@ -68,29 +68,51 @@ class EnricherBase:
     def enrich(self) -> None:
         raise NotImplementedError("The method enrich() is not implemented.")
 
-    def discretize_features(self, fields: list) -> None:
-        for f in fields:
-            # Determine whether f is categorical.
-            n_unique = self.data[f].nunique()
-            if n_unique >= self.num_bins and n_unique / len(self.data) >= self.val_len_ratio:
-                self.binned_data[[f]] = \
-                    self.discretizer.fit_transform(self.binned_data[[f]]).astype(str)
-                logger.info(f"Discretized feature {f} into {self.num_bins} bins")
+    # def discretize_features(self, fields: list) -> None:
+    #     for f in fields:
+    #         # Determine whether f is categorical.
+    #         n_unique = self.data[f].nunique()
+    #         if n_unique >= self.num_bins and n_unique / len(self.data) >= self.val_len_ratio:
+    #             self.binned_data[[f]] = \
+    #                 self.discretizer.fit_transform(self.binned_data[[f]]).astype(str)
+    #             logger.info(f"Discretized feature {f} into {self.num_bins} bins")
+    # def discretize_features(self, fields: list) -> None:
+    #     for f in fields:
+    #         # Skip non-numeric columns
+    #         if not pd.api.types.is_numeric_dtype(self.data[f]):
+    #             logger.info(f"Skipped non-numeric feature {f}")
+    #             continue
+
+    #         n_unique = self.data[f].nunique()
+    #         if n_unique >= self.num_bins and n_unique / len(self.data) >= self.val_len_ratio:
+    #             try:
+    #                 self.binned_data[[f]] = (
+    #                     self.discretizer.fit_transform(self.binned_data[[f]])
+    #                     .astype(str)
+    #                 )
+    #                 logger.info(f"Discretized feature {f} into {self.num_bins} bins")
+    #             except Exception as e:
+    #                 logger.warning(f"Failed to discretize {f}: {e}")
     
     def data_init(self) -> None:
-        self.data = pd.read_csv(self.data_path)
+        self.data = pd.read_csv(self.data_path, encoding="utf-8")
+        self.data.dropna(inplace=True)
         
-        # Discretize numerical features.
-        self.binned_data = self.data.copy()
-        self.discretize_features(self.data.columns.tolist())
+        # # Discretize numerical features.
+        # self.binned_data = self.data.copy()
+        # self.discretize_features(self.data.columns.tolist())
 
         # Split the data.
         self.data_hot, self.data_test = train_test_split(
             self.data, test_size=self.test_ratio, random_state=self.random_seed
         )
-        self.binned_data_hot, self.binned_data_test = train_test_split(
-            self.binned_data, test_size=self.test_ratio, random_state=self.random_seed
-        )
+        # self.binned_data_hot, self.binned_data_test = train_test_split(
+        #     self.binned_data, test_size=self.test_ratio, random_state=self.random_seed
+        # )
+        self.data_hot.reset_index(drop=True, inplace=True)
+        self.data_test.reset_index(drop=True, inplace=True)
+        # self.binned_data_hot.reset_index(drop=True, inplace=True)
+        # self.binned_data_test.reset_index(drop=True, inplace=True)
 
 
     def eval(self, 

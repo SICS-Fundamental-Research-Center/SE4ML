@@ -4,7 +4,12 @@ import os
 import yaml
 from . import se_generation, se_selection, SEParams
 import pandas as pd
+import numpy as np
 from sklearn.preprocessing import KBinsDiscretizer
+from sklearn.linear_model import LogisticRegression
+from sklearn.preprocessing import OrdinalEncoder
+from sklearn.compose import ColumnTransformer
+from autogluon.tabular import TabularPredictor
 import logging
 import warnings
 
@@ -13,7 +18,7 @@ logger = logging.getLogger(__name__)
 
 
 def generation(hot_data: pd.DataFrame, 
-               hot_binned_data: pd.DataFrame,
+            #    hot_binned_data: pd.DataFrame,
                test_data: pd.DataFrame,
                params: SEParams) -> (list, pd.DataFrame, pd.DataFrame):
     """
@@ -48,15 +53,15 @@ def generation(hot_data: pd.DataFrame,
     base_features, cand_features = params.base_schema, []
 
     # 1. Data sampling.
-    sampled_set, sampled_binned_set = se_generation.sample_data(
-        hot_data=hot_binned_data,
-        hot_binned_data=hot_binned_data,
+    sampled_set = se_generation.sample_data(
+        hot_data=hot_data,
+        # hot_binned_data=hot_binned_data,
         params=params
     )
 
     # 2. External feature extraction.
     external_feature_list = se_generation.external_feat_extraction(
-        sampled_binned_data=sampled_binned_set,
+        sampled_data=sampled_set,
         params=params
     )
     cand_features.extend(external_feature_list)
@@ -120,6 +125,182 @@ def generation(hot_data: pd.DataFrame,
     return qualified_candidates, qualified_aug_data_hot, qualified_aug_data_test
 
 
+
+def selection_lasso(qualified_aug_data_hot: pd.DataFrame,
+                    qualified_aug_data_test: pd.DataFrame,
+                    base_feats: list,
+                    selection_pool: list,
+                    params: SEParams) -> (pd.DataFrame, pd.DataFrame):
+    """
+    Select features from the qualified candidates.
+    
+    Input:
+        - hot_data: SE4ML-visible data. It contains training and validation parts.
+        - test_data: User-visible data. It's only involved in the population phase.
+        - selection_pool: List of qualified candidate features.
+        - params: Runtime parameters.
+    Output:
+        - data_hot_aug: Hot data with selected features.
+        - data_test_aug: Test data with selected features.
+    """
+
+    selected_feats = []
+    loss_table = None
+    iter_num, prev_acc = 0, 0
+
+
+    for i in range(params.selection_budget):
+        """ Using LASSO-i. """
+        
+        # 1. Sample data.
+        sampled_set = se_selection.sample_data(
+            hot_data=qualified_aug_data_hot,
+            loss_table=loss_table,
+            iter_num=iter_num,
+            params=params
+        )
+
+        # 2. Feature suggestion.
+        suggested_feats = se_selection.feature_suggestion(
+            iter_num=iter_num,
+            data_sample=sampled_set,
+            candidate_feats=selection_pool,
+            params=params
+        )
+
+
+
+
+    selection_budget = params.selection_budget
+
+    training_data = qualified_aug_data_hot.copy().dropna()
+    
+    X, y = training_data.drop(columns=[params.target]), training_data[params.target]
+    
+    # Assuming X is a DataFrame
+    categorical_columns = X.select_dtypes(include=['object', 'category']).columns
+
+    # Apply OneHotEncoder to categorical columns
+    preprocessor = ColumnTransformer(
+        transformers=[
+            ('cat', OrdinalEncoder(handle_unknown='use_encoded_value', unknown_value=-1), categorical_columns)
+        ],
+        remainder='passthrough'  # Leave other columns unchanged
+    )
+
+    # Transform X
+    X_transformed = preprocessor.fit_transform(X)
+
+    # Transform X, y into numpy arrays
+    y = y.to_numpy()
+
+    clf = LogisticRegression(
+        random_state=42,
+        penalty='l1',
+        solver='saga',
+        C=1.0,
+        max_iter=1024,
+    ).fit(X_transformed, y)
+
+    logger.info(X.shape)
+    logger.info(X_transformed.shape)
+
+    logger.info(clf.coef_.shape)
+
+    coefs = clf.coef_[0]  # For multiclass, this will be a 2D array
+    coef_df = pd.DataFrame({
+        'feature': X.columns,
+        'coefficient': coefs
+    })
+
+    coef_ordered_df = \
+        coef_df.sort_values(by='coefficient', key=abs, ascending=False)
+
+
+    print(coef_ordered_df)
+    print(selection_pool)
+    print(coef_ordered_df['feature'].tolist())
+
+    num_selected = 0
+    selected_features = []
+    for f in coef_ordered_df['feature'].tolist():
+        if f in selection_pool:
+            selected_features.append(f)
+            num_selected += 1
+            if num_selected >= selection_budget:
+                break
+    logger.info(f"Selected features: {selected_features}")
+
+    aug_schema = base_feats + selected_features
+
+    return qualified_aug_data_hot[aug_schema], qualified_aug_data_test[aug_schema]
+
+    # hyperparameters = {
+    #     'LR': {
+    #         'penalty': 'l1',
+    #         'solver': 'saga',
+    #         'C': 1.0,
+    #         'max_iter': 1000,
+    #     }
+    # }
+
+
+
+    # if os.path.exists(params.sel_lasso_path):
+    #     logger.info(f"Loading Lasso predictor from {params.sel_lasso_path}.")
+    #     lasso_predictor = TabularPredictor.load(params.sel_lasso_path)
+    # else:
+    #     lasso_predictor = TabularPredictor(
+    #         label=params.target,
+    #         path=params.sel_lasso_path
+    #     ).fit(
+    #         train_data=qualified_aug_data_hot,
+    #         hyperparameters=hyperparameters,
+    #         verbosity=0
+    #     )
+    # lasso_predictor = TabularPredictor(
+    #     label=params.target,
+    #     path=params.sel_lasso_path
+    # ).fit(
+    #     train_data=qualified_aug_data_hot,
+    #     hyperparameters=hyperparameters,
+    #     verbosity=0
+    # )
+
+    # lasso_model = lasso_predictor._trainer.load_model('LinearModel')  
+    # features = lasso_model.features  # Feature names used by the model
+    # coefs_matrix = lasso_model.model.coef_
+    # class_labels = lasso_predictor.class_labels
+
+    # print(features, len(features))
+    # print(qualified_aug_data_hot.columns.tolist(), len(qualified_aug_data_hot.columns.tolist()))
+    # print(qualified_aug_data_hot.shape)
+    # print(coefs_matrix.shape)
+    # print(coefs_matrix)
+    # print(class_labels)
+
+    # all_coef_dfs = []
+    # for i, class_label in enumerate(class_labels):
+    #     class_coefs = coefs_matrix[i]
+    #     coef_df = pd.DataFrame({
+    #         'feature': features,
+    #         'coefficient': class_coefs,
+    #         'class': class_label
+    #     })
+    #     all_coef_dfs.append(coef_df)
+    # full_coef_df = pd.concat(all_coef_dfs)
+
+    # all_selected_sorted = all_selected.sort_values(
+    #     by='coefficient', key=abs, ascending=False)
+    # print(all_selected_sorted)
+
+
+
+
+    # return None, None
+
+
+
 def selection(qualified_aug_data_hot: pd.DataFrame, 
               qualified_aug_data_test: pd.DataFrame,
               base_feats: list,
@@ -161,9 +342,9 @@ def selection(qualified_aug_data_hot: pd.DataFrame,
 
     selected_feats = []
     loss_table = None
-    iter_num, prev_acc = 0, 0
+    iter_num, prev_max_acc = 0, 0
 
-    while len(selected_feats) < params.selection_budget:
+    for iter_num in range(params.selection_budget):
         # 1. Sample data.
         sampled_set = se_selection.sample_data(
             hot_data=qualified_aug_data_hot,
@@ -181,14 +362,17 @@ def selection(qualified_aug_data_hot: pd.DataFrame,
         )
 
         # 3. Monolithic selection.
-        selected_feature, acc, loss_series = se_selection.feature_selection(
+        selected_features, acc, loss_series = se_selection.feature_selection_lasso(
             iter_num=iter_num,
-            prev_acc=prev_acc,
+            prev_acc=prev_max_acc,
             qualified_aug_data=qualified_aug_data_hot,
-            current_view=base_feats+selected_feats,
+            base_schema=base_feats,
             suggested_candidates=suggested_feats,
             params=params
         )
+        if acc > prev_max_acc:
+            prev_max_acc = acc
+            selected_feats = selected_features
 
         # 4. Update the loss table.
         if loss_table is None:
@@ -201,14 +385,6 @@ def selection(qualified_aug_data_hot: pd.DataFrame,
                 (loss_table["avg"] * iter_num + loss_series) / (iter_num + 1)
             loss_table["loss"] = loss_series
         
-        # 5. Update the selected features.
-        selected_feats.append(selected_feature)
-        selection_pool.remove(selected_feature)
-        logger.info(f"Iteration {iter_num}: Selected feature: {selected_feature}, Accuracy: {acc}")
-        logger.info(f"Iteration {iter_num}: Selection pool: {selection_pool}")
-
-        iter_num += 1
-    
     # Project the selected features onto the hot and test data.
     data_hot_aug = qualified_aug_data_hot[base_feats + selected_feats]
     data_test_aug = qualified_aug_data_test[base_feats + selected_feats]

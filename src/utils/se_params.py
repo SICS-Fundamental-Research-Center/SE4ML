@@ -164,4 +164,9 @@ class SEParams:
             self.selection_home, 
             f"data_test_aug_{self.signature}.csv"
         )
+        self.sel_lasso_path = os.path.join(
+            self.ml_model_home, 
+            self.dataset_name,
+            "selection/lasso", 
+        )
 

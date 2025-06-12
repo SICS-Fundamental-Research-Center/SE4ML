@@ -1,21 +1,42 @@
 EXP_QUEUE:
   # - openfe_standalone
   # - german_empty_base
-  - adult_standalone
+  # - adult_standalone
+  - school_standalone
 
 
 EXP_POOL:
+  school_standalone:
+    DATASET: 
+      - school
+    BASE_SCHEMA:
+      - custom_1
+    ML_MODEL:
+      - LinearModel
+    BASELINE:
+      - se
+    SELECTION_BUDGET:
+      # - 1
+      # - 2
+      # - 3
+      # - 4
+      - 5
+    RANDOM_FOREST_SUGGESTION_BUDGET:
+      - 8
+    LLM_SUGGESTION_BUDGET:
+      - 8
+    
   openfe_standalone:
     DATASET: 
-      - adult
+      - school
     BASE_SCHEMA:
-      - full_base
+      - custom_1
     ML_MODEL:
-      - XGBoost
+      - LinearModel
     BASELINE:
       - openfe
     SELECTION_BUDGET:
-      - 2
+      - 5
       # - 4
       # - 8
       # - 15
@@ -25,9 +46,9 @@ EXP_POOL:
     BASE_SCHEMA:
       - full_base
     ML_MODEL:
-      - XGBoost
+      # - XGBoost
       # - FTTransformer
-      # - LinearModel
+      - LinearModel
       # - NeuralNetTorch
     BASELINE:
       - se

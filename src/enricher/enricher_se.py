@@ -25,7 +25,6 @@ class EnricherSE(EnricherBase):
         self.qualified_candidates, self.qualified_aug_data_hot, \
             self.qualified_aug_data_test = se_utils.generation(
                 hot_data=self.data_hot,
-                hot_binned_data=self.binned_data_hot,
                 test_data=self.data_test,
                 params=self.se_params
             )

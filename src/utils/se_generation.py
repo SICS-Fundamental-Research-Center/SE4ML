@@ -26,8 +26,8 @@ logger = logging.getLogger(__name__)
 
 
 def sample_data(hot_data: pd.DataFrame, 
-                hot_binned_data: pd.DataFrame,
-                params: SEParams) -> (pd.DataFrame, pd.DataFrame):
+                # hot_binned_data: pd.DataFrame,
+                params: SEParams) -> pd.DataFrame:
     logger.info("Starting data generation...")
 
     # Integrety checks.
@@ -48,17 +48,17 @@ def sample_data(hot_data: pd.DataFrame,
         # The case when the base schema contains only the target column.
         logger.info("Base schema contains only the target column. Random sampling will be performed.")
         hot_data_sample = hot_data.sample(frac=0.1, random_state=params.random_seed)
-        hot_binned_data_sample = hot_binned_data.sample(frac=0.1, random_state=params.random_seed)
+        # hot_binned_data_sample = hot_binned_data.sample(frac=0.1, random_state=params.random_seed)
         hot_data_sample.reset_index(drop=True, inplace=True)
-        hot_binned_data_sample.reset_index(drop=True, inplace=True)
+        # hot_binned_data_sample.reset_index(drop=True, inplace=True)
 
         if not os.path.exists(params.generation_home):
             os.makedirs(params.generation_home)
         hot_data_sample.to_csv(params.gen_sampled_data_file, index=False)
         logger.info(f"Saved sampled data to {params.gen_sampled_data_file}")
-        hot_binned_data_sample.to_csv(params.gen_sampled_binned_data_file, index=False)
-        logger.info(f"Saved sampled binned data to {params.gen_sampled_binned_data_file}")
-        return hot_data_sample, hot_binned_data_sample
+        # hot_binned_data_sample.to_csv(params.gen_sampled_binned_data_file, index=False)
+        # logger.info(f"Saved sampled binned data to {params.gen_sampled_binned_data_file}")
+        return hot_data_sample
 
 
     # Train or load the predictor.
@@ -113,23 +113,23 @@ def sample_data(hot_data: pd.DataFrame,
     sampled_data = hot_data[accept_vec]
     sampled_data = sampled_data[:1000]
     sampled_data.reset_index(drop=True, inplace=True)
-    sampled_binned_data = hot_binned_data[accept_vec]
-    sampled_binned_data = sampled_binned_data[:1000]
-    sampled_binned_data.reset_index(drop=True, inplace=True)
+    # sampled_binned_data = hot_binned_data[accept_vec]
+    # sampled_binned_data = sampled_binned_data[:1000]
+    # sampled_binned_data.reset_index(drop=True, inplace=True)
 
     # Saved sampled data.
     if not os.path.exists(params.generation_home):
         os.makedirs(params.generation_home)
     sampled_data.to_csv(params.gen_sampled_data_file, index=False)
     logger.info(f"Saved sampled data to {params.gen_sampled_data_file}")
-    sampled_binned_data.to_csv(params.gen_sampled_binned_data_file, index=False)
-    logger.info(f"Saved sampled binned data to {params.gen_sampled_binned_data_file}")
+    # sampled_binned_data.to_csv(params.gen_sampled_binned_data_file, index=False)
+    # logger.info(f"Saved sampled binned data to {params.gen_sampled_binned_data_file}")
 
-    return sampled_data, sampled_binned_data
+    return sampled_data
 
 
 def external_feat_extraction(
-    sampled_binned_data: pd.DataFrame, 
+    sampled_data: pd.DataFrame, 
     params: SEParams) -> list:
 
     """
@@ -144,29 +144,31 @@ def external_feat_extraction(
             return extracted_feats
 
     assert len(params.base_schema) >= 1, f"invalid base schema: {params.base_schema}"
-    ext_feats = list(set(sampled_binned_data.columns.tolist()) - set(params.base_schema))
+    ext_feats = list(set(sampled_data.columns.tolist()) - set(params.base_schema))
     base_feats = list(set(params.base_schema) - set([params.target]))
 
     # Compute I(Y;R)
     I_YR = 0  # I(Y; R) default 0 (when the base schema contains only the target column)
     joint_base = None
-    label_series = sampled_binned_data[params.target].astype(str)
+    label_series = sampled_data[params.target].astype(str)
     if len(base_feats) > 0:
         joint_base = \
-            sampled_binned_data[params.base_schema].astype(str).agg('-'.join, axis=1)
+            sampled_data[params.base_schema].astype(str).agg('-'.join, axis=1)
         I_YR = adjusted_mutual_info_score(joint_base, label_series)
 
     # Compute I(Y;X|R)
     extracted_features = []
     for ext_feat in ext_feats:
-        series_x = sampled_binned_data[ext_feat].astype(str)
+        series_x = sampled_data[ext_feat].astype(str)
         if joint_base is not None:    
             series_x = series_x + "-" + joint_base
         ami = adjusted_mutual_info_score(series_x, label_series)
         logger.info(
             f"Adjusted mutual information for feature {ext_feat} is : {ami:.4f}"
         )
-        if ami > params.null_test_threshold:
+        # TODO: Fix the MI issue.
+        if True:
+        # if ami > params.null_test_threshold:
             extracted_features.append(ext_feat)
             logger.info(f"Extracted feature {ext_feat} with AMI = {ami}")
 
@@ -296,53 +298,14 @@ def compute_mi(df: pd.DataFrame,
                feature: str,
                target: str) -> float:
 
-    def mi_cat_cat(cat_x: pd.Series, cat_y: pd.Series) -> float:
-        return mutual_info_score(cat_x.astype("category").cat.codes, 
-                                 cat_y.astype("category").cat.codes)
-    
-    def mi_num_cat(num_x: pd.Series, cat_y: pd.Series) -> float:
-        return mutual_info_classif(
-            num_x.values.reshape(-1, 1),
-            cat_y.astype("category").cat.codes,
-            discrete_features=False  # feature is numerical
-        )[0]
-
-    def mi_num_num(num_x: pd.Series, num_y: pd.Series) -> float:
-        return mutual_info_regression(
-            num_x.values.reshape(-1, 1), 
-            num_y.values, 
-            discrete_features=False
-        )[0]
-
     assert feature in df.columns, f"Feature {feature} not in data columns."
     assert target in df.columns, f"Target {target} not in data columns."
 
-
-    # Determine the type of variables.
-    feature_type, target_type = "cat", "cat"
-    if pd.api.types.is_numeric_dtype(df[feature]):
-        n_unique = df[feature].nunique(dropna=False)
-        # TODO: The determination of categorical variables is hardcoded here.
-        if n_unique >= 20 and n_unique / len(df) >= 0.05:
-            feature_type = "num"
-    if pd.api.types.is_numeric_dtype(df[target]):
-        n_unique = df[target].nunique(dropna=False)
-        # TODO: The determination of categorical variables is hardcoded here.
-        if n_unique >= 20 and n_unique / len(df) >= 0.05:
-            target_type = "num"
-    
-    
     # Compute the mutual information.
-    if feature_type == "cat" and target_type == "cat":
-        return mi_cat_cat(df.loc[:, feature], df.loc[:, target])
-    elif feature_type == "num" and target_type == "num":
-        return mi_num_num(df.loc[:, feature], df.loc[:, target])
-    elif feature_type == "num" and target_type == "cat":
-        return mi_num_cat(df.loc[:, feature], df.loc[:, target])
-    elif feature_type == "cat" and target_type == "num":
-        return mi_num_cat(df.loc[:, target], df.loc[:, feature])
-    else:
-        raise ValueError(f"Unsupported feature/target types: {feature_type}, {target_type}")
+    return mutual_info_score(
+        df[feature].astype("category").cat.codes,
+        df[target].astype("category").cat.codes)
+
         
 
 def compute_cmi(df: pd.DataFrame, 
@@ -389,7 +352,7 @@ def perfilter(df: pd.DataFrame,
     top_m_cmis = []
     top_m_avg_cmi = None
 
-    while True:
+    while len(cand_features) > 0:
         # Compute the candidate with the highest CMI with the target.
         highest_cmi, best_feat = -np.inf, None
         for feat in cand_features:
@@ -413,12 +376,17 @@ def perfilter(df: pd.DataFrame,
             continue
         
         # When the selection budget is reached, check the return condition.
-        if highest_cmi >= top_m_avg_cmi / params.prefiltering_epsilon:
+        # TODO: Fix the prefiltering condition.
+        # if highest_cmi >= top_m_avg_cmi / params.prefiltering_epsilon:
+        if True:
             qualified_features.append(best_feat)
             cand_features.remove(best_feat)
             logger.info(f"Selected candidate feature: {best_feat}, CMI: {highest_cmi}")
         else:
-            logger.info(f"Prefiltering terminated with qualified features: {str(qualified_features)}")
+            logger.info(
+                f"Highest_cmi: {highest_cmi}. AVG: {top_m_avg_cmi}."
+                f"Prefiltering terminated with qualified features: {str(qualified_features)}"
+            )
             break
 
 
