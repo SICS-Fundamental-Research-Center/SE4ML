@@ -10,7 +10,7 @@ NUM_BINS: 10
 VAL_LEN_RATIO: 0.05
 BASE_SCHEMA: full_base
 DATASET_POOL:
-  biorespones:
+  bioresponse:
     DATA_FILE: main.csv
     META_DATA_FILE: meta.json
     META_ATTR_FILE: meta_attr.csv

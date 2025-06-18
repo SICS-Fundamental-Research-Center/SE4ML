@@ -507,6 +507,9 @@ def lasso_selection(iter_num: int,
     assert 0 < lasso_card <= params.selection_budget, f"Invalid lasso card {lasso_card}."
 
     # Feature selecton via LASSO.
+    qualified_aug_data.dropna(inplace=True)
+    assert len(qualified_aug_data) > 100
+
     X = qualified_aug_data[base_schema + suggested_candidates].drop(columns=[params.target])
     y = qualified_aug_data[params.target]
     

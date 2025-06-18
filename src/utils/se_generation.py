@@ -360,7 +360,7 @@ def perfilter(df: pd.DataFrame,
                 best_feat = feat
         assert best_feat is not None, "No candidate feature found."
 
-        if len(qualified_features) <= params.selection_budget:
+        if len(qualified_features) < params.selection_budget:
             # Select the greatest feature.
             qualified_features.append(best_feat)
             top_m_cmis.append(highest_cmi)

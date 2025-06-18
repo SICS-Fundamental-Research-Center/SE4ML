@@ -2,10 +2,44 @@ EXP_QUEUE:
   # - openfe_standalone
   # - german_empty_base
   # - adult_standalone
-  - school_standalone
+  # - school_standalone
+  # - bioresponse_standalone
+  - eyemove_standalone
 
 
 EXP_POOL:
+  eyemove_standalone:
+    DATASET: 
+      - eyemove
+    BASE_SCHEMA:
+      - custom_1
+    ML_MODEL:
+      - LinearModel
+    BASELINE:
+      - se
+    SELECTION_BUDGET:
+      - 5
+    RANDOM_FOREST_SUGGESTION_BUDGET:
+      - 8
+    LLM_SUGGESTION_BUDGET:
+      - 8
+  bioresponse_standalone:
+    DATASET: 
+      - bioresponse
+    BASE_SCHEMA:
+      - custom_1
+    ML_MODEL:
+      - LinearModel
+    BASELINE:
+      - se
+    SELECTION_BUDGET:
+      - 5
+    RANDOM_FOREST_SUGGESTION_BUDGET:
+      - 8
+    LLM_SUGGESTION_BUDGET:
+      - 8
+    MAX_SAMPLE_SIZE: 
+      - 50
   school_standalone:
     DATASET: 
       - school
