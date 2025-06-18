@@ -4,10 +4,26 @@ EXP_QUEUE:
   # - adult_standalone
   # - school_standalone
   # - bioresponse_standalone
-  - eyemove_standalone
+  # - eyemove_standalone
+  - jannis_standalone
 
 
 EXP_POOL:
+  jannis_standalone:
+    DATASET: 
+      - jannis
+    BASE_SCHEMA:
+      - custom_1
+    ML_MODEL:
+      - LinearModel
+    BASELINE:
+      - se
+    SELECTION_BUDGET:
+      - 5
+    RANDOM_FOREST_SUGGESTION_BUDGET:
+      - 8
+    LLM_SUGGESTION_BUDGET:
+      - 8
   eyemove_standalone:
     DATASET: 
       - eyemove

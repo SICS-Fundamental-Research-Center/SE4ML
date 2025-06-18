@@ -373,8 +373,9 @@ def perfilter(df: pd.DataFrame,
             continue
         
         # When the selection budget is reached, check the return condition.
-        if highest_cmi >= top_m_avg_cmi / params.prefiltering_epsilon:
-        # if True:
+        if highest_cmi >= top_m_avg_cmi / params.prefiltering_epsilon or \
+            len(qualified_features) < params.rf_suggestion_budget + 2 or \
+                len(qualified_features) < params.llm_suggestion_budget + 2:
             qualified_features.append(best_feat)
             cand_features.remove(best_feat)
             logger.info(f"Selected candidate feature: {best_feat}, CMI: {highest_cmi}")
