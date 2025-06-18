@@ -41,7 +41,7 @@ DATASET_POOL:
     TARGET: Class
     BASE_SCHEMA_MODE: custom_1
     BASE_SCHEMA_MODE_POOL:
-      custom_1: ["Class","V12","V12"]
+      custom_1: ["Class","V13","V12"]
   credit:
     DATA_FILE: main.csv
     META_DATA_FILE: meta.json

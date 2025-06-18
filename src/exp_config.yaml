@@ -5,10 +5,42 @@ EXP_QUEUE:
   # - school_standalone
   # - bioresponse_standalone
   # - eyemove_standalone
-  - jannis_standalone
+  # - jannis_standalone
+  # - miniboone_standalone
+  - steel_standalone
 
 
 EXP_POOL:
+  steel_standalone:
+    DATASET: 
+      - steel
+    BASE_SCHEMA:
+      - custom_1
+    ML_MODEL:
+      - LinearModel
+    BASELINE:
+      - se
+    SELECTION_BUDGET:
+      - 5
+    RANDOM_FOREST_SUGGESTION_BUDGET:
+      - 8
+    LLM_SUGGESTION_BUDGET:
+      - 8
+  miniboone_standalone:
+    DATASET: 
+      - miniboone
+    BASE_SCHEMA:
+      - custom_1
+    ML_MODEL:
+      - LinearModel
+    BASELINE:
+      - se
+    SELECTION_BUDGET:
+      - 5
+    RANDOM_FOREST_SUGGESTION_BUDGET:
+      - 8
+    LLM_SUGGESTION_BUDGET:
+      - 8
   jannis_standalone:
     DATASET: 
       - jannis
