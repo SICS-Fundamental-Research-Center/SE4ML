@@ -47,6 +47,11 @@ class EnricherBase:
         self.ml_model_shortname = self.config.get("ML_MODEL_POOL") \
                                              .get(self.ml_model) \
                                              .get("SHORTNAME")
+        self.ml_model_config = self.config.get("ML_MODEL_POOL") \
+                                          .get(self.ml_model) \
+                                          .get("CONFIG")
+        if self.ml_model_config is None:
+            self.ml_model_config = {}
 
 
         self.PROJECT_ROOT = Path(__file__).resolve().parent.parent.parent
@@ -80,9 +85,10 @@ class EnricherBase:
         # Process categorical features.
         categorical_features = list(self.data.select_dtypes(exclude=["number"]))
         logger.info(f"Encoding categorical features: {categorical_features}")
-        self.data[categorical_features] = self.data[categorical_features].astype("category")
-        self.data[categorical_features] = self.data[categorical_features].cat.codes
-        self.data[categorical_features] = self.data[categorical_features].astype("category")
+        for feat in categorical_features:
+            self.data[feat] = self.data[feat].astype("category")
+            self.data[feat] = self.data[feat].cat.codes
+            self.data[feat] = self.data[feat].astype("category")
 
         # Split the data.
         self.data_hot, self.data_test = train_test_split(
@@ -108,7 +114,7 @@ class EnricherBase:
                 path=os.path.join(self.model_home, method, tag),
                 verbosity=0).fit(
                     train_data=data_hot,
-                    hyperparameters={self.ml_model_shortname: {}},
+                    hyperparameters={self.ml_model_shortname: self.ml_model_config["std"]},
                     presets="best_quality")
             return predictor.evaluate(data=data_test)[self.eval_metric]
         else:
@@ -118,7 +124,7 @@ class EnricherBase:
                 path=os.path.join(self.model_home, method, tag),
                 verbosity=0).fit(
                     train_data=data_hot,
-                    hyperparameters={self.ml_model_shortname: {}})
+                    hyperparameters={self.ml_model_shortname: self.ml_model_config["std"]})
             return predictor.evaluate(data=data_test)[self.eval_metric]
 
     def pre_eval(self, method) ->float:

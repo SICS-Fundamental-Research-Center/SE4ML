@@ -13,6 +13,7 @@ EXP_POOL:
       - custom_1
     ML_MODEL:
       - LinearModel
+      # - XGBoost
     BASELINE:
       - se
     SELECTION_BUDGET:

@@ -66,6 +66,11 @@ class SEParams:
         self.ml_model_shortname = self.config.get("ML_MODEL_POOL") \
                                              .get(self.ml_model) \
                                              .get("SHORTNAME")
+        self.ml_model_config = self.config.get("ML_MODEL_POOL") \
+                                          .get(self.ml_model) \
+                                          .get("CONFIG")
+        if self.ml_model_config is None:
+            self.ml_model_config = {}
 
         self.max_sample_size = self.config.get("MAX_SAMPLE_SIZE")
 

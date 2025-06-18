@@ -259,7 +259,7 @@ def feature_selection(iter_num: int,
                         verbosity=0,
                     ).fit(
                         train_data=train_df,
-                        hyperparameters={params.ml_model_shortname: {}},
+                        hyperparameters={params.ml_model_shortname: params.ml_model_config["std"]},
                         presets="best_quality")
                 else:
                     predictor = TabularPredictor(
@@ -269,7 +269,7 @@ def feature_selection(iter_num: int,
                         verbosity=0,
                     ).fit(
                         train_data=train_df,
-                        hyperparameters={params.ml_model_shortname: {}})
+                        hyperparameters={params.ml_model_shortname: params.ml_model_config["std"]})
             performance = predictor.evaluate(val_df)
             scores.append(performance[params.eval_metric])
 
@@ -379,7 +379,7 @@ def feature_selection_lasso(iter_num: int,
                     verbosity=0,
                 ).fit(
                     train_data=train_df,
-                    hyperparameters={params.ml_model_shortname: {}},
+                    hyperparameters={params.ml_model_shortname: params.ml_model_config["std"]},
                     presets="best_quality")
             else:
                 predictor = TabularPredictor(
@@ -389,7 +389,7 @@ def feature_selection_lasso(iter_num: int,
                     verbosity=0,
                 ).fit(
                     train_data=train_df,
-                    hyperparameters={params.ml_model_shortname: {}})
+                    hyperparameters={params.ml_model_shortname: params.ml_model_config["std"]})
         performance = predictor.evaluate(val_df)
         scores.append(performance[params.eval_metric])
 

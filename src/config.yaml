@@ -119,35 +119,82 @@ ML_MODEL: XGBoost
 ML_MODEL_POOL:
   LightGBM:
     SHORTNAME: GBM
+    CONFIG:
+      lite: {}
+      std: {}
   CatBoost:
     SHORTNAME: CAT
+    CONFIG:
+      lite: {}
+      std: {}
   XGBoost:
     SHORTNAME: XGB
+    CONFIG:
+      lite: {}
+      std: {}
   RandomForest:
     SHORTNAME: RF
+    CONFIG:
+      lite: {}
+      std: {}
   ExtraTrees:
     SHORTNAME: XT
+    CONFIG:
+      lite: {}
+      std: {}
   KNeighbors:
     SHORTNAME: KNN
+    CONFIG:
+      lite: {}
+      std: {}
   LinearModel:
     SHORTNAME: LR
+    CONFIG:
+      lite:
+        max_iter: 5
+        tol: 0.01
+      std: {}
   NeuralNetTorch:
     SHORTNAME: NN_TORCH
+    CONFIG:
+      lite: {}
+      std: {}
   NeuralNetFastAI:
     SHORTNAME: FASTAI
+    CONFIG:
+      lite: {}
+      std: {}
   MultiModalPredictor:
     SHORTNAME: AG_AUTOMM
+    CONFIG:
+      lite: {}
+      std: {}
   TextPredictor:  # MultimodalPredictor that doesn't use images features
     SHORTNAME: AG_TEXT_NN
+    CONFIG:
+      lite: {}
+      std: {}
   ImagePredictor:  # MultimodalPredictor that only use image features
     SHORTNAME: AG_IMAGE_NN
+    CONFIG:
+      lite: {}
+      std: {}
   # Experimental models
   FTTransformer:
     SHORTNAME: FT_TRANSFORMER
+    CONFIG:
+      lite: {}
+      std: {}
   TabPFN:
     SHORTNAME: TABPFN
+    CONFIG:
+      lite: {}
+      std: {}
   FastText:
     SHORTNAME: FASTTEXT
+    CONFIG:
+      lite: {}
+      std: {}
 
 MAX_SAMPLE_SIZE: 500
 

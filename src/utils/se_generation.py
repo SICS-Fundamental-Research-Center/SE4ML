@@ -73,7 +73,7 @@ def sample_data(hot_data: pd.DataFrame,
                 path=params.gen_sampling_ml_model_path,
                 verbosity=0).fit(
                     train_data=hot_data_proj,
-                    hyperparameters={params.ml_model_shortname: {}},
+                    hyperparameters={params.ml_model_shortname: params.ml_model_config["lite"]},
                     presets='best_quality')
         else:
             predictor = TabularPredictor(
@@ -82,7 +82,7 @@ def sample_data(hot_data: pd.DataFrame,
                 path=params.gen_sampling_ml_model_path,
                 verbosity=0).fit(
                     train_data=hot_data_proj,
-                    hyperparameters={params.ml_model_shortname: {}})
+                    hyperparameters={params.ml_model_shortname: params.ml_model_config["lite"]})
 
 
     # Compute the prediction probabilities.
