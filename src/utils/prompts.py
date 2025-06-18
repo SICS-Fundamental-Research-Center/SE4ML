@@ -178,7 +178,8 @@ You will receive:
 (1) BASE_METADATA (JSON): Describes the features currently used in the classification model.
 (2) CANDIDATE_FEATURES (LIST): New features not included in the base dataset.
 (3) SAMPLED_DATA (CSV): A small set of hard-to-classify or misclassified samples that include both base and candidate features.
-(4) TARGET_FEATURE (STRING): The name of the classification label.
+(4) PREVIOUS_SELECTED_FEATURES_AND_ACCURACY (CSV): The features selected in previous iterations along with their classification accuracy.
+(5) TARGET_FEATURE (STRING): The name of the classification label.
 
 ######################
 --- INSTRUCTIONS (REASON STEP-BY-STEP) ---
@@ -214,6 +215,11 @@ You will receive:
 --- SAMPLED_DATA ---
 ######################
 {data_samples}
+
+######################
+--- PREVIOUS_SELECTED_FEATURES_AND_ACCURACY ---
+######################
+{atts_accs}
 
 ######################
 --- TARGET_FEATURE ---

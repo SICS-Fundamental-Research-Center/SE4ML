@@ -127,12 +127,14 @@ def sample_data(hot_data: pd.DataFrame,
     return sampled_data
 
 
-def external_feat_extraction(
+def external_feat_extraction( 
     sampled_data: pd.DataFrame, 
     params: SEParams) -> list:
 
     """
     I(Y;X|R) = I(Y;X,R) - I(Y;R)
+
+    I(Y;X|R) := I(Y;X) - sum(I(Y;Xi \in R)) / |R|
     """
 
     # Check whether the external features file exists.
@@ -146,30 +148,25 @@ def external_feat_extraction(
     ext_feats = list(set(sampled_data.columns.tolist()) - set(params.base_schema))
     base_feats = list(set(params.base_schema) - set([params.target]))
 
-    # Compute I(Y;R)
-    I_YR = 0  # I(Y; R) default 0 (when the base schema contains only the target column)
-    joint_base = None
-    label_series = sampled_data[params.target].astype(str)
-    if len(base_feats) > 0:
-        joint_base = \
-            sampled_data[params.base_schema].astype(str).agg('-'.join, axis=1)
-        I_YR = adjusted_mutual_info_score(joint_base, label_series)
 
-    # Compute I(Y;X|R)
     extracted_features = []
+        
     for ext_feat in ext_feats:
-        series_x = sampled_data[ext_feat].astype(str)
-        if joint_base is not None:    
-            series_x = series_x + "-" + joint_base
-        ami = adjusted_mutual_info_score(series_x, label_series)
-        logger.info(
-            f"Adjusted mutual information for feature {ext_feat} is : {ami:.4f}"
+        I_YX = adjusted_mutual_info_score(
+            sampled_data[ext_feat].replace([np.inf, -np.inf], 0).fillna(0),
+            sampled_data[params.target].values.ravel()
         )
-        # TODO: Fix the MI issue.
-        if True:
-        # if ami > params.null_test_threshold:
+
+        for base_feat in base_feats:
+            I_YX -= adjusted_mutual_info_score(
+                sampled_data[ext_feat].replace([np.inf, -np.inf], 0).fillna(0),
+                sampled_data[base_feat].values.ravel()
+            ) / len(base_feats)
+
+        if I_YX > params.null_test_threshold:
             extracted_features.append(ext_feat)
-            logger.info(f"Extracted feature {ext_feat} with AMI = {ami}")
+            logger.info(f"Extracted feature {ext_feat} with I(Y;X|R) = {I_YX:.4f}")
+
 
     # Save the extracted features.
     if not os.path.exists(params.generation_home):
@@ -301,9 +298,10 @@ def compute_mi(df: pd.DataFrame,
     assert target in df.columns, f"Target {target} not in data columns."
 
     # Compute the mutual information.
-    return mutual_info_score(
+    return adjusted_mutual_info_score(
         df[feature].astype("category").cat.codes,
-        df[target].astype("category").cat.codes)
+        df[target].astype("category").cat.codes.ravel()
+    )
 
         
 
@@ -375,9 +373,8 @@ def perfilter(df: pd.DataFrame,
             continue
         
         # When the selection budget is reached, check the return condition.
-        # TODO: Fix the prefiltering condition.
-        # if highest_cmi >= top_m_avg_cmi / params.prefiltering_epsilon:
-        if True:
+        if highest_cmi >= top_m_avg_cmi / params.prefiltering_epsilon:
+        # if True:
             qualified_features.append(best_feat)
             cand_features.remove(best_feat)
             logger.info(f"Selected candidate feature: {best_feat}, CMI: {highest_cmi}")

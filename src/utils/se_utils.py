@@ -339,12 +339,39 @@ def selection(qualified_aug_data_hot: pd.DataFrame,
         f"is less than the selection budget {params.selection_budget}."
     )
 
-    selected_feats = []
+    selected_feats, accs = [[]], []
+    best_feats, best_acc = [], 0
     loss_table = None
-    iter_num, prev_max_acc = 0, 0
+    iter_num = 0
 
     for iter_num in range(params.selection_budget):
-        # 1. Sample data.
+        # 1. Cross-validation.
+        acc, loss_series = se_selection.cross_validation(
+            iter_num = 0,
+            qualified_aug_data=qualified_aug_data_hot,
+            data_schema=base_feats + selected_feats[-1],
+            params=params
+        )
+        # Update acc and loss table.
+        accs.append(acc)
+        if loss_table is None:
+            loss_table = pd.DataFrame({
+                "avg": loss_series,
+                "loss": loss_series,
+            })
+        else:
+            loss_table["avg"] = \
+                (loss_table["avg"] * iter_num + loss_series) / (iter_num + 1)
+            loss_table["loss"] = loss_series
+        # Update the best accuracy and features.
+        if acc > best_acc:
+            best_acc = acc
+            best_feats = selected_feats[-1]
+            logger.info(
+                f"New best accuracy {best_acc} with features: {best_feats}"
+            )
+
+        # 2. Data sampling.
         sampled_set = se_selection.sample_data(
             hot_data=qualified_aug_data_hot,
             loss_table=loss_table,
@@ -352,41 +379,46 @@ def selection(qualified_aug_data_hot: pd.DataFrame,
             params=params
         )
 
-        # 2. Feature suggestion.
+
+        # 3. Feature suggestion.
         suggested_feats = se_selection.feature_suggestion(
             iter_num=iter_num,
+            accs=accs,
+            atts=selected_feats,
             data_sample=sampled_set,
             candidate_feats=selection_pool,
             params=params
         )
 
-        # 3. Monolithic selection.
-        selected_features, acc, loss_series = se_selection.feature_selection_lasso(
+        # 4. Selection.
+        sels = se_selection.lasso_selection(
             iter_num=iter_num,
-            prev_acc=prev_max_acc,
             qualified_aug_data=qualified_aug_data_hot,
             base_schema=base_feats,
             suggested_candidates=suggested_feats,
             params=params
         )
-        if acc > prev_max_acc:
-            prev_max_acc = acc
-            selected_feats = selected_features
+        selected_feats.append(sels)
 
-        # 4. Update the loss table.
-        if loss_table is None:
-            loss_table = pd.DataFrame({
-                "avg": 0.0,
-                "loss": loss_series,
-            })
-        else:
-            loss_table["avg"] = \
-                (loss_table["avg"] * iter_num + loss_series) / (iter_num + 1)
-            loss_table["loss"] = loss_series
+
+    acc, _ = se_selection.cross_validation(
+        iter_num = params.selection_budget,
+        qualified_aug_data=qualified_aug_data_hot,
+        data_schema=base_feats + selected_feats[-1],
+        params=params
+    )
+    accs.append(acc)
+    if acc > best_acc:
+        best_acc = acc
+        best_feats = selected_feats[-1]
+        logger.info(
+            f"New best accuracy {best_acc} with features: {best_feats}"
+        )
+
         
     # Project the selected features onto the hot and test data.
-    data_hot_aug = qualified_aug_data_hot[base_feats + selected_feats]
-    data_test_aug = qualified_aug_data_test[base_feats + selected_feats]
+    data_hot_aug = qualified_aug_data_hot[base_feats + best_feats]
+    data_test_aug = qualified_aug_data_test[base_feats + best_feats]
 
     # Save the selected features
     data_hot_aug.to_csv(

@@ -62,11 +62,6 @@ def sample_data(hot_data: pd.DataFrame,
         sum_score = loss_table['score'].sum()
         loss = loss_table['score'] / sum_score
 
-        # Update average loss.
-        loss_table['avg'] = \
-            (loss_table['avg'] * (iter_num - 1) + loss_table['loss']) / iter_num
-    
-
     accept_vec = random_indicators < loss
 
     # Data sampling.
@@ -80,6 +75,12 @@ def sample_data(hot_data: pd.DataFrame,
     sampled_data.to_csv(sampled_data_path, index=False)
     logger.info(f"Saved sampled data to {sampled_data_path}")
 
+    if len(sampled_data) == 0:
+        logger.warning("Sampled data is empty. Please check the loss table or the sampling parameters.")
+        logger.info(loss_table)
+        logger.info(random_indicators)
+        while True:
+            pass
     return sampled_data
 
 
@@ -151,6 +152,8 @@ def suggest_by_random_forest(iter_num: int,
 
 
 def suggest_by_llm(iter_num: int,
+                   accs: list,
+                   atts: list,
                    data_sample: pd.DataFrame,
                    candidate_feats: list,
                    params: SEParams) -> list:
@@ -169,11 +172,19 @@ def suggest_by_llm(iter_num: int,
     
     data_samples_str = data_sample.to_csv(index=False)
 
+    # Prepare the prev attrs and accs.
+    atts_accs = pd.DataFrame({
+        "previous_selected_features": atts,
+        "accuracy": accs
+    })
+    atts_accs_str = atts_accs.to_csv(index=False)
+
     # Prepare the prompt for feature suggestion.
     suggestion_prompt = prompts.PROMPTS["SUGGEST"].format(
         metadata=metadata_str,
         meta_attrs=meta_attrs_str,
         data_samples=data_samples_str,
+        atts_accs=atts_accs_str,
         target=params.target,
         domain=str(candidate_feats),
     )
@@ -197,6 +208,8 @@ def suggest_by_llm(iter_num: int,
 
 
 def feature_suggestion(iter_num: int,
+                       accs: list,
+                       atts: list,
                        data_sample: pd.DataFrame,
                        candidate_feats: list,
                        params: SEParams) -> list:
@@ -210,6 +223,8 @@ def feature_suggestion(iter_num: int,
 
     llm_suggested_features = suggest_by_llm(
         iter_num=iter_num,
+        accs=accs,
+        atts=atts,
         data_sample=data_sample,
         candidate_feats=candidate_feats,
         params=params
@@ -414,3 +429,123 @@ def feature_selection_lasso(iter_num: int,
     loss_series = stacked_losses["softmax_loss"]
 
     return selected_features, current_round_acc, loss_series
+
+
+
+def cross_validation(iter_num: int,
+                     qualified_aug_data: pd.DataFrame,
+                     data_schema: list,
+                     params: SEParams) -> tuple[float, pd.Series]:
+
+    # Initialize the KFold.
+    kf = KFold(n_splits=params.num_folds, shuffle=True, random_state=params.random_seed)
+    projected_df = qualified_aug_data[data_schema]
+    scores, losses = [], []
+    for fold, (train_idx, val_idx) in enumerate(kf.split(projected_df)):
+        logger.info(f"Processing fold {fold + 1}/{params.num_folds} in iteraton {iter_num}")
+
+        train_df = projected_df.iloc[train_idx]
+        val_df = projected_df.iloc[val_idx]
+
+        model_path = f"{params.sel_eval_model_name}_{iter_num}_{fold}"
+        if os.path.exists(model_path):
+            logger.info(f"Loading predictor from {model_path}")
+            predictor = TabularPredictor.load(model_path)
+        else:
+            if params.enable_hpo:
+                predictor = TabularPredictor(
+                    label=params.target,
+                    eval_metric=params.eval_metric,
+                    path=model_path,
+                    verbosity=0,
+                ).fit(
+                    train_data=train_df,
+                    hyperparameters={params.ml_model_shortname: params.ml_model_config["std"]},
+                    presets="best_quality")
+            else:
+                predictor = TabularPredictor(
+                    label=params.target,
+                    eval_metric=params.eval_metric,
+                    path=model_path,
+                    verbosity=0,
+                ).fit(
+                    train_data=train_df,
+                    hyperparameters={params.ml_model_shortname: params.ml_model_config["std"]})
+        performance = predictor.evaluate(val_df)
+        scores.append(performance[params.eval_metric])
+
+        # Collect its loss.
+        predict_prob = predictor.predict_proba(data=val_df)
+        predict_prob = predict_prob.replace(0, 1e-2)
+        predict_prob["class"] = val_df[params.target]
+        predict_prob["idx"] = val_idx
+        predict_prob["loss"] = predict_prob.apply(
+            lambda row: -np.log(row[row["class"]]), axis=1
+        )
+        predict_prob["softmax_loss"] = np.exp(predict_prob["loss"]) / \
+            np.sum(np.exp(predict_prob["loss"]))
+        losses.append(predict_prob)
+
+    current_round_acc = np.mean(scores)
+    # Stack losses vertically.
+    stacked_losses = \
+        pd.concat(losses, axis=0, ignore_index=True).sort_values(by="idx", ascending=True).reset_index(drop=True)
+    assert (stacked_losses["idx"] == stacked_losses.index).all(), f"Invalid data split of cross validation."
+
+    loss_series = stacked_losses["softmax_loss"]
+
+    return current_round_acc, loss_series
+
+
+def lasso_selection(iter_num: int,
+                    qualified_aug_data: pd.DataFrame,
+                    base_schema: list,
+                    suggested_candidates: list,
+                    params: SEParams) -> list:
+
+    lasso_card = iter_num + 1
+    assert 0 < lasso_card <= params.selection_budget, f"Invalid lasso card {lasso_card}."
+
+    # Feature selecton via LASSO.
+    X = qualified_aug_data[base_schema + suggested_candidates].drop(columns=[params.target])
+    y = qualified_aug_data[params.target]
+    
+    # Encode categorical feature to numerical feature.
+    categorical_columns = X.select_dtypes(include=['object', 'category']).columns
+    preprocessor = ColumnTransformer(
+        transformers=[
+            ('cat', OrdinalEncoder(handle_unknown='use_encoded_value', unknown_value=-1), 
+            categorical_columns)
+        ],
+        remainder='passthrough'  # Leave other columns unchanged
+    )
+
+    # Construct the LR input
+    X_transformed = preprocessor.fit_transform(X)
+    y = y.to_numpy()
+
+    clf = LogisticRegression(
+        random_state=42,
+        penalty='l1',
+        solver='saga',
+        C=1.0,
+        max_iter=1024,
+    ).fit(X_transformed, y)
+
+    coefs = clf.coef_[0]  # For multiclass, this will be a 2D array
+    coef_df = pd.DataFrame({
+        'feature': X.columns,
+        'coefficient': coefs
+    })
+    coef_df.sort_values(by='coefficient', key=abs, ascending=False, inplace=True)
+
+    # Select `lasso_card` features based on the absolute value of coefficients.
+    selected_features = []
+    for f in coef_df['feature'].tolist():
+        if f in suggested_candidates:
+            selected_features.append(f)
+            if len(selected_features) >= lasso_card:
+                break
+
+
+    return selected_features
