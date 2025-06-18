@@ -225,7 +225,7 @@ def feature_selection(iter_num: int,
                       qualified_aug_data: pd.DataFrame,
                       current_view: list,
                       suggested_candidates: list,
-                      params: SEParams) -> (str, float, pd.Series):
+                      params: SEParams) -> tuple[str, float, pd.Series]:
 
     # Initialize the KFold.
     kf = KFold(n_splits=params.num_folds, shuffle=True, random_state=params.random_seed)
@@ -309,7 +309,7 @@ def feature_selection_lasso(iter_num: int,
                              qualified_aug_data: pd.DataFrame,
                              base_schema: list,
                              suggested_candidates: list,
-                             params: SEParams) -> (str, float, pd.Series):
+                             params: SEParams) -> tuple[str, float, pd.Series]:
 
     lasso_card = iter_num + 1
     assert 0 < lasso_card <= params.selection_budget, f"Invalid lasso card {lasso_card}."

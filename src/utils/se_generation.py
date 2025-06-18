@@ -237,7 +237,7 @@ def transform(df: pd.DataFrame,
               data_schema: list,
               feature_specs: list,
               tag: str,
-              params: SEParams) -> (pd.DataFrame, list):
+              params: SEParams) -> tuple[pd.DataFrame, list]:
     
     aug_file_name = f"{params.gen_agg_data_name}_{tag}.csv"
     # Load the aggregated data if it exists to avoid recomputation.
