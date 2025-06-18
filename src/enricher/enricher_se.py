@@ -1,6 +1,5 @@
 #!/usr/bin/env python3
 
-import os
 from .enricher_base import EnricherBase
 from utils import se_utils, SEParams
 

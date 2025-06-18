@@ -72,8 +72,8 @@ def sample_data(hot_data: pd.DataFrame,
     # Data sampling.
     sampled_data = hot_data[accept_vec]
     # Clip the sampled data to fit the max sample size.
-    if len(sampled_data) > params.sel_max_sample_size:
-        sampled_data = sampled_data.sample(n=params.sel_max_sample_size, random_state=params.random_seed)
+    if len(sampled_data) > params.max_sample_size:
+        sampled_data = sampled_data.sample(n=params.max_sample_size, random_state=params.random_seed)
 
     if not os.path.exists(params.selection_home):
         os.makedirs(params.selection_home)
@@ -256,6 +256,7 @@ def feature_selection(iter_num: int,
                         label=params.target,
                         eval_metric=params.eval_metric,
                         path=model_path,
+                        verbosity=0,
                     ).fit(
                         train_data=train_df,
                         hyperparameters={params.ml_model_shortname: {}},
@@ -265,6 +266,7 @@ def feature_selection(iter_num: int,
                         label=params.target,
                         eval_metric=params.eval_metric,
                         path=model_path,
+                        verbosity=0,
                     ).fit(
                         train_data=train_df,
                         hyperparameters={params.ml_model_shortname: {}})
@@ -374,6 +376,7 @@ def feature_selection_lasso(iter_num: int,
                     label=params.target,
                     eval_metric=params.eval_metric,
                     path=model_path,
+                    verbosity=0,
                 ).fit(
                     train_data=train_df,
                     hyperparameters={params.ml_model_shortname: {}},
@@ -383,6 +386,7 @@ def feature_selection_lasso(iter_num: int,
                     label=params.target,
                     eval_metric=params.eval_metric,
                     path=model_path,
+                    verbosity=0,
                 ).fit(
                     train_data=train_df,
                     hyperparameters={params.ml_model_shortname: {}})

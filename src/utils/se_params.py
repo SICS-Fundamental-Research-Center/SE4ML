@@ -67,6 +67,7 @@ class SEParams:
                                              .get(self.ml_model) \
                                              .get("SHORTNAME")
 
+        self.max_sample_size = self.config.get("MAX_SAMPLE_SIZE")
 
         # Generation parameters.
         self.generation_home = os.path.join(self.data_home, "generation")
@@ -81,7 +82,6 @@ class SEParams:
         self.selection_home = os.path.join(self.data_home, "selection")
         self.rf_suggestion_budget = self.config.get("RANDOM_FOREST_SUGGESTION_BUDGET")
         self.llm_suggestion_budget = self.config.get("LLM_SUGGESTION_BUDGET")
-        self.sel_max_sample_size = self.config.get("SEL_MAX_SAMPLE_SIZE")
 
 
         hpo_status = "enableHPO" if self.enable_hpo else "disableHPO"
@@ -93,7 +93,7 @@ class SEParams:
             f"{self.gen_sampling_temperature}_{self.prefiltering_epsilon}_"
             f"{self.aggregation_lower_bar}_{self.selection_budget}_"
             f"{self.rf_suggestion_budget}_{self.llm_suggestion_budget}_"
-            f"{self.sel_max_sample_size}_{self.random_seed}"
+            f"{self.max_sample_size}_{self.random_seed}"
         )
 
 

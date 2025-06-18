@@ -20,7 +20,7 @@ logger = logging.getLogger(__name__)
 def generation(hot_data: pd.DataFrame, 
             #    hot_binned_data: pd.DataFrame,
                test_data: pd.DataFrame,
-               params: SEParams) -> (list, pd.DataFrame, pd.DataFrame):
+               params: SEParams) -> tuple[list, pd.DataFrame, pd.DataFrame]:
     """
     Generate new features and populate the hot and test data with them.
 
@@ -55,7 +55,6 @@ def generation(hot_data: pd.DataFrame,
     # 1. Data sampling.
     sampled_set = se_generation.sample_data(
         hot_data=hot_data,
-        # hot_binned_data=hot_binned_data,
         params=params
     )
 
@@ -130,7 +129,7 @@ def selection_lasso(qualified_aug_data_hot: pd.DataFrame,
                     qualified_aug_data_test: pd.DataFrame,
                     base_feats: list,
                     selection_pool: list,
-                    params: SEParams) -> (pd.DataFrame, pd.DataFrame):
+                    params: SEParams) -> tuple[pd.DataFrame, pd.DataFrame]:
     """
     Select features from the qualified candidates.
     
@@ -305,7 +304,7 @@ def selection(qualified_aug_data_hot: pd.DataFrame,
               qualified_aug_data_test: pd.DataFrame,
               base_feats: list,
               selection_pool: list,
-              params: SEParams) -> (pd.DataFrame, pd.DataFrame):
+              params: SEParams) -> tuple[pd.DataFrame, pd.DataFrame]:
     
     """
     Select features from the qualified candidates.

@@ -48,16 +48,16 @@ def sample_data(hot_data: pd.DataFrame,
         # The case when the base schema contains only the target column.
         logger.info("Base schema contains only the target column. Random sampling will be performed.")
         hot_data_sample = hot_data.sample(frac=0.1, random_state=params.random_seed)
-        # hot_binned_data_sample = hot_binned_data.sample(frac=0.1, random_state=params.random_seed)
+        # Clip the sampled data to fit the max sample size.
+        if len(hot_data_sample) > params.max_sample_size:
+            hot_data_sample = hot_data_sample.sample(n=params.max_sample_size, random_state=params.random_seed)
         hot_data_sample.reset_index(drop=True, inplace=True)
-        # hot_binned_data_sample.reset_index(drop=True, inplace=True)
 
         if not os.path.exists(params.generation_home):
             os.makedirs(params.generation_home)
         hot_data_sample.to_csv(params.gen_sampled_data_file, index=False)
         logger.info(f"Saved sampled data to {params.gen_sampled_data_file}")
-        # hot_binned_data_sample.to_csv(params.gen_sampled_binned_data_file, index=False)
-        # logger.info(f"Saved sampled binned data to {params.gen_sampled_binned_data_file}")
+
         return hot_data_sample
 
 
@@ -70,7 +70,8 @@ def sample_data(hot_data: pd.DataFrame,
             predictor = TabularPredictor(
                 label=params.target, 
                 eval_metric=params.eval_metric,
-                path=params.gen_sampling_ml_model_path).fit(
+                path=params.gen_sampling_ml_model_path,
+                verbosity=0).fit(
                     train_data=hot_data_proj,
                     hyperparameters={params.ml_model_shortname: {}},
                     presets='best_quality')
@@ -78,7 +79,8 @@ def sample_data(hot_data: pd.DataFrame,
             predictor = TabularPredictor(
                 label=params.target, 
                 eval_metric=params.eval_metric,
-                path=params.gen_sampling_ml_model_path).fit(
+                path=params.gen_sampling_ml_model_path,
+                verbosity=0).fit(
                     train_data=hot_data_proj,
                     hyperparameters={params.ml_model_shortname: {}})
 
@@ -111,19 +113,16 @@ def sample_data(hot_data: pd.DataFrame,
     logger.info(tuple_probs)
 
     sampled_data = hot_data[accept_vec]
-    sampled_data = sampled_data[:1000]
+    # Clip the sampled data to fit the max sample size.
+    if len(sampled_data) > params.max_sample_size:
+        sampled_data = sampled_data.sample(n=params.max_sample_size, random_state=params.random_seed)
     sampled_data.reset_index(drop=True, inplace=True)
-    # sampled_binned_data = hot_binned_data[accept_vec]
-    # sampled_binned_data = sampled_binned_data[:1000]
-    # sampled_binned_data.reset_index(drop=True, inplace=True)
 
     # Saved sampled data.
     if not os.path.exists(params.generation_home):
         os.makedirs(params.generation_home)
     sampled_data.to_csv(params.gen_sampled_data_file, index=False)
     logger.info(f"Saved sampled data to {params.gen_sampled_data_file}")
-    # sampled_binned_data.to_csv(params.gen_sampled_binned_data_file, index=False)
-    # logger.info(f"Saved sampled binned data to {params.gen_sampled_binned_data_file}")
 
     return sampled_data
 
