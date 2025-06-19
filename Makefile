@@ -24,9 +24,9 @@ clean_openfe:
 
 clean_autofeat:
 	@echo "Cleaning up AutoFeat cache..."
-	rm -rf src/enricher/saved_weights
+	rm -rf saved_weights
 
-clean: clean_ml clean_llm clean_gen clean_sel clean_openfe
+clean: clean_ml clean_llm clean_gen clean_sel clean_openfe clean_autofeat
 	@echo "Cleaned up all generated files."
 	rm -rf src/*/__pycache__
 	
