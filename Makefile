@@ -25,6 +25,7 @@ clean_openfe:
 clean_autofeat:
 	@echo "Cleaning up AutoFeat cache..."
 	rm -rf saved_weights
+	rm -rf AutogluonModels
 
 clean: clean_ml clean_llm clean_gen clean_sel clean_openfe clean_autofeat
 	@echo "Cleaned up all generated files."
