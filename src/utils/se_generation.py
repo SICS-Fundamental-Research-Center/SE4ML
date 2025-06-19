@@ -324,7 +324,7 @@ def compute_cmi(df: pd.DataFrame,
     for c in cond:
         bias += compute_mi(df=df, feature=feature, target=c)
     # TODO: len(cond) --> 2 (if binary)
-    bias /= 2
+    bias /= len(cond)
     cmi -= bias
 
     return cmi

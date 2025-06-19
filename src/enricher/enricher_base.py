@@ -6,7 +6,6 @@ from sklearn.model_selection import train_test_split
 from sklearn.preprocessing import KBinsDiscretizer
 from autogluon.tabular import TabularPredictor
 from pathlib import Path
-import shutil
 import pandas as pd
 import logging
 
@@ -148,8 +147,8 @@ class EnricherBase:
         
         improvement = (self.post_score - self.pre_score) * 100
         logger.info(
-            f"Pre-{self.eval_metric}: {self.pre_score:.4f}%, "
-            f"Post-{self.eval_metric}: {self.post_score:.4f}%, "
+            f"Pre-{self.eval_metric}: {self.pre_score:.4f}, "
+            f"Post-{self.eval_metric}: {self.post_score:.4f}, "
             f"Improvement for model {self.ml_model} with "
             f"dataset {self.dataset} is {improvement:.4f}% "
         )

@@ -2,15 +2,29 @@ EXP_QUEUE:
   # - openfe_standalone
   # - german_empty_base
   # - adult_standalone
-  - school_standalone
+  # - school_standalone
   # - bioresponse_standalone
   # - eyemove_standalone
+  # - steel_standalone
   # - jannis_standalone
   # - miniboone_standalone
-  # - steel_standalone
+  - school_autofeat
 
 
 EXP_POOL:
+  school_autofeat:
+    DATASET: 
+      - school
+    BASE_SCHEMA:
+      - custom_1
+    ML_MODEL:
+      - LinearModel
+    BASELINE:
+      - autofeat
+    SELECTION_BUDGET:
+      - 5
+    BASE_TABLE:
+      - base.csv
   steel_standalone:
     DATASET: 
       - steel
