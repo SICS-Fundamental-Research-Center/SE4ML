@@ -8,10 +8,26 @@ EXP_QUEUE:
   # - steel_standalone
   # - jannis_standalone
   # - miniboone_standalone
-  - school_autofeat
+  # - school_autofeat
+  - steel_autofeat
 
 
 EXP_POOL:
+  steel_autofeat:
+    DATASET: 
+      - steel
+    BASE_SCHEMA:
+      - custom_1
+    ML_MODEL:
+      - XGBoost
+    BASELINE:
+      - autofeat
+    SELECTION_BUDGET:
+      - 5
+    BASE_TABLE:
+      - table_0_0.csv
+    ENABLE_HPO:
+      - True
   school_autofeat:
     DATASET: 
       - school

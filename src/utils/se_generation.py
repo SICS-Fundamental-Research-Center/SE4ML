@@ -67,23 +67,13 @@ def sample_data(hot_data: pd.DataFrame,
         logger.info(f"Loading predictor from {params.gen_sampling_ml_model_path}")
         predictor = TabularPredictor.load(params.gen_sampling_ml_model_path)
     else:
-        if params.enable_hpo:
-            predictor = TabularPredictor(
-                label=params.target, 
-                eval_metric=params.eval_metric,
-                path=params.gen_sampling_ml_model_path,
-                verbosity=0).fit(
-                    train_data=hot_data_proj,
-                    hyperparameters={params.ml_model_shortname: params.ml_model_config["lite"]},
-                    presets='best_quality')
-        else:
-            predictor = TabularPredictor(
-                label=params.target, 
-                eval_metric=params.eval_metric,
-                path=params.gen_sampling_ml_model_path,
-                verbosity=0).fit(
-                    train_data=hot_data_proj,
-                    hyperparameters={params.ml_model_shortname: params.ml_model_config["lite"]})
+        predictor = TabularPredictor(
+            label=params.target, 
+            eval_metric=params.eval_metric,
+            path=params.gen_sampling_ml_model_path,
+            verbosity=0).fit(
+                train_data=hot_data_proj,
+                hyperparameters={params.ml_model_shortname: params.ml_model_config["lite"]})
 
 
     # Compute the prediction probabilities.

@@ -26,6 +26,24 @@ class EnricherAutoFeat(EnricherBase):
         self.tda.augment_dataset()
         num_trees = len(self.tda.trees)
 
+        """ Get the best result. """
+        # best_result = self.tda.get_best_result()
+        # best_tree = best_result.tree.id
+        # logger.info(best_result)
+
+        # df = self.tda.materialise_join_tree(best_tree)
+
+        # logger.info(f"Selected Tree {best_tree} with {len(df.columns)} features.")
+                
+        # # Split using the same seed.
+        # self.data_hot_aug, self.data_test_aug = \
+        #     train_test_split(df, test_size=self.test_ratio, random_state=self.random_seed)
+
+        # self.data_hot_aug.reset_index(drop=True, inplace=True)
+        # self.data_test_aug.reset_index(drop=True, inplace=True)
+
+        # return
+
         for i in range(num_trees):
             feats = self.tda.trees[i].features
             if len(feats) - len(self.base_schema) > self.selection_budget:

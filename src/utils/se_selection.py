@@ -266,25 +266,14 @@ def feature_selection(iter_num: int,
                 logger.info(f"Loading predictor from {model_path}")
                 predictor = TabularPredictor.load(model_path)
             else:
-                if params.enable_hpo:
-                    predictor = TabularPredictor(
-                        label=params.target,
-                        eval_metric=params.eval_metric,
-                        path=model_path,
-                        verbosity=0,
-                    ).fit(
-                        train_data=train_df,
-                        hyperparameters={params.ml_model_shortname: params.ml_model_config["std"]},
-                        presets="best_quality")
-                else:
-                    predictor = TabularPredictor(
-                        label=params.target,
-                        eval_metric=params.eval_metric,
-                        path=model_path,
-                        verbosity=0,
-                    ).fit(
-                        train_data=train_df,
-                        hyperparameters={params.ml_model_shortname: params.ml_model_config["std"]})
+                predictor = TabularPredictor(
+                    label=params.target,
+                    eval_metric=params.eval_metric,
+                    path=model_path,
+                    verbosity=0,
+                ).fit(
+                    train_data=train_df,
+                    hyperparameters={params.ml_model_shortname: params.ml_model_config["std"]})
             performance = predictor.evaluate(val_df)
             scores.append(performance[params.eval_metric])
 
@@ -386,25 +375,14 @@ def feature_selection_lasso(iter_num: int,
             logger.info(f"Loading predictor from {model_path}")
             predictor = TabularPredictor.load(model_path)
         else:
-            if params.enable_hpo:
-                predictor = TabularPredictor(
-                    label=params.target,
-                    eval_metric=params.eval_metric,
-                    path=model_path,
-                    verbosity=0,
-                ).fit(
-                    train_data=train_df,
-                    hyperparameters={params.ml_model_shortname: params.ml_model_config["std"]},
-                    presets="best_quality")
-            else:
-                predictor = TabularPredictor(
-                    label=params.target,
-                    eval_metric=params.eval_metric,
-                    path=model_path,
-                    verbosity=0,
-                ).fit(
-                    train_data=train_df,
-                    hyperparameters={params.ml_model_shortname: params.ml_model_config["std"]})
+            predictor = TabularPredictor(
+                label=params.target,
+                eval_metric=params.eval_metric,
+                path=model_path,
+                verbosity=0,
+            ).fit(
+                train_data=train_df,
+                hyperparameters={params.ml_model_shortname: params.ml_model_config["std"]})
         performance = predictor.evaluate(val_df)
         scores.append(performance[params.eval_metric])
 
@@ -452,25 +430,14 @@ def cross_validation(iter_num: int,
             logger.info(f"Loading predictor from {model_path}")
             predictor = TabularPredictor.load(model_path)
         else:
-            if params.enable_hpo:
-                predictor = TabularPredictor(
-                    label=params.target,
-                    eval_metric=params.eval_metric,
-                    path=model_path,
-                    verbosity=0,
-                ).fit(
-                    train_data=train_df,
-                    hyperparameters={params.ml_model_shortname: params.ml_model_config["std"]},
-                    presets="best_quality")
-            else:
-                predictor = TabularPredictor(
-                    label=params.target,
-                    eval_metric=params.eval_metric,
-                    path=model_path,
-                    verbosity=0,
-                ).fit(
-                    train_data=train_df,
-                    hyperparameters={params.ml_model_shortname: params.ml_model_config["std"]})
+            predictor = TabularPredictor(
+                label=params.target,
+                eval_metric=params.eval_metric,
+                path=model_path,
+                verbosity=0,
+            ).fit(
+                train_data=train_df,
+                hyperparameters={params.ml_model_shortname: params.ml_model_config["std"]})
         performance = predictor.evaluate(val_df)
         scores.append(performance[params.eval_metric])
 
