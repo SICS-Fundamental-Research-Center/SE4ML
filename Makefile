@@ -32,4 +32,4 @@ clean: clean_ml clean_llm clean_gen clean_sel clean_openfe clean_autofeat
 	rm -rf src/*/__pycache__
 	
 
-.PHONY: clean_ml clean_llm clean_gen clean_sel clean
+.PHONY: clean_ml clean_llm clean_gen clean_sel clean_openfe clean_autofeat clean
