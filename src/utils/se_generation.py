@@ -10,6 +10,7 @@ from sklearn.metrics import mutual_info_score
 from sklearn.feature_selection import mutual_info_classif
 from sklearn.feature_selection import mutual_info_regression
 from sklearn.metrics.cluster import adjusted_mutual_info_score
+from sklearn.metrics.cluster import normalized_mutual_info_score
 from sklearn.ensemble import RandomForestClassifier
 from sklearn.preprocessing import KBinsDiscretizer
 from sklearn.model_selection import train_test_split
@@ -298,7 +299,7 @@ def compute_mi(df: pd.DataFrame,
     assert target in df.columns, f"Target {target} not in data columns."
 
     # Compute the mutual information.
-    return adjusted_mutual_info_score(
+    return normalized_mutual_info_score(
         df[feature].astype("category").cat.codes,
         df[target].astype("category").cat.codes.ravel()
     )
@@ -322,7 +323,8 @@ def compute_cmi(df: pd.DataFrame,
     bias = 0
     for c in cond:
         bias += compute_mi(df=df, feature=feature, target=c)
-    bias /= len(cond)
+    # TODO: len(cond) --> 2 (if binary)
+    bias /= 2
     cmi -= bias
 
     return cmi

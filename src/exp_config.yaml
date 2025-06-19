@@ -2,12 +2,12 @@ EXP_QUEUE:
   # - openfe_standalone
   # - german_empty_base
   # - adult_standalone
-  # - school_standalone
+  - school_standalone
   # - bioresponse_standalone
   # - eyemove_standalone
   # - jannis_standalone
   # - miniboone_standalone
-  - steel_standalone
+  # - steel_standalone
 
 
 EXP_POOL:
