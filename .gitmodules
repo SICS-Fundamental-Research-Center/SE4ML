@@ -1,0 +1,3 @@
+[submodule "third_party/FeatAug"]
+	path = third_party/FeatAug
+	url = git@github.com:sfu-db/FeatAug.git
