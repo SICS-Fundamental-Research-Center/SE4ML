@@ -11,6 +11,8 @@ from sklearn.feature_selection import mutual_info_classif
 from sklearn.feature_selection import mutual_info_regression
 from sklearn.metrics.cluster import adjusted_mutual_info_score
 from sklearn.metrics.cluster import normalized_mutual_info_score
+from scipy.stats import entropy
+from sklearn.preprocessing import LabelEncoder
 from sklearn.ensemble import RandomForestClassifier
 from sklearn.preprocessing import KBinsDiscretizer
 from sklearn.model_selection import train_test_split
@@ -157,6 +159,8 @@ def external_feat_extraction(
         if I_YX > params.null_test_threshold:
             extracted_features.append(ext_feat)
             logger.info(f"Extracted feature {ext_feat} with I(Y;X|R) = {I_YX:.4f}")
+        else:
+            logger.info(f"Feature {ext_feat} rejected with I(Y;X|R) = {I_YX:.4f}")
 
 
     # Save the extracted features.
@@ -281,6 +285,68 @@ def transform(df: pd.DataFrame,
     return result_df, new_features
 
 
+def compute_normalized_mutual_info(
+        df: pd.DataFrame,
+        feature: str,
+        target: str,
+        bins: int) -> float:
+
+    def is_discrete(series):
+        return series.dtype == "object" or series.dtype.name == "category"
+
+    def encode(series):
+        if is_discrete(series):
+            return LabelEncoder().fit_transform(series)
+        else:
+            return series.values
+
+    def est_entropy(x):
+        if is_discrete(pd.Series(x)):
+            p = pd.Series(x).value_counts(normalize=True)
+        else:
+            p = pd.Series(pd.cut(x, bins=bins)).value_counts(normalize=True)
+        return entropy(p, base=2)
+    
+    if bins == 0:
+        return normalized_mutual_info_score(
+            df[feature].astype("category").cat.codes,
+            df[target].astype("category").cat.codes.ravel()
+        )
+
+    X, Y = df[feature].fillna(0), df[target].fillna(0)
+
+    X_enc = encode(X)
+    Y_enc = encode(Y)
+
+    try:
+        if is_discrete(X) and is_discrete(Y):
+            # TODO: 1
+            mi = mutual_info_score(X_enc, Y_enc) / np.log(2)
+        elif is_discrete(Y):
+            mi = mutual_info_classif(X_enc.reshape(-1, 1), Y_enc, discrete_features=True)[0] / np.log(2)
+        elif is_discrete(X):
+            mi = mutual_info_regression(X_enc.reshape(-1, 1), Y_enc, discrete_features=True)[0] / np.log(2)
+        else:
+            mi = mutual_info_regression(X_enc.reshape(-1, 1), Y_enc, discrete_features=False)[0] / np.log(2)
+    except Exception as e:
+        print(feature, X_enc)
+        print(target, Y_enc)
+        test_df = pd.DataFrame({
+            feature: X_enc,
+            target: Y_enc
+        })
+        test_df.to_csv("test_mi.csv", index=False)
+        raise ValueError(f"Error computing mutual information: {e}")
+
+
+
+    Hx = est_entropy(X_enc)
+    Hy = est_entropy(Y_enc)
+    nmi = mi / min(Hx, Hy) if min(Hx, Hy) > 0 else 0.0
+
+    return nmi
+
+
 def compute_mi(df: pd.DataFrame,
                feature: str,
                target: str) -> float:
@@ -299,7 +365,9 @@ def compute_mi(df: pd.DataFrame,
 def compute_cmi(df: pd.DataFrame, 
                 feature: str,
                 target: str,
-                cond: list) -> float:
+                cond: list,
+                num_bins: int,
+                ref_dict: dict) -> tuple[float,dict]:
 
     """
     CMI(feature; target | cond) :=
@@ -309,15 +377,28 @@ def compute_cmi(df: pd.DataFrame,
     This is an approximation and can be negative.
     """
 
-    cmi = compute_mi(df=df, feature=feature, target=target)
+    mi_dict = {}
+
+    # TODO: TEST compute normalized_mutual_info_score
+    if (feature, target) not in ref_dict:
+        cmi = compute_normalized_mutual_info(df=df, feature=feature, target=target, bins=num_bins)
+        mi_dict[(feature, target)] = cmi
+    else:
+        cmi = ref_dict[(feature, target)]
+
     bias = 0
     for c in cond:
-        bias += compute_mi(df=df, feature=feature, target=c)
+        if (feature, c) in ref_dict:
+            norm_mi = ref_dict[(feature, c)]
+        else:
+            norm_mi = compute_normalized_mutual_info(df=df, feature=feature, target=c, bins=num_bins)
+            mi_dict[(feature,c)] = norm_mi
+        bias += norm_mi
     # TODO: len(cond) --> 2 (if binary)
     bias /= len(cond)
     cmi -= bias
 
-    return cmi
+    return cmi, mi_dict
 
 
 def perfilter(df: pd.DataFrame,
@@ -332,8 +413,12 @@ def perfilter(df: pd.DataFrame,
         with open(params.gen_prefiltering_file, "r") as f:
             return json.load(f)
 
-    assert len(cand_features) >= params.selection_budget, \
-        f"Number of candidate features {len(cand_features)} should be greater than selection budget {params.selection_budget}."
+    if len(cand_features) < params.selection_budget:
+        logger.warning(
+            f"Candidate features ({len(cand_features)}) less than selection budget ({params.selection_budget})."
+        )
+        return cand_features
+
     assert params.target in df.columns, \
         f"Target {params.target} not in data columns."
 
@@ -341,12 +426,16 @@ def perfilter(df: pd.DataFrame,
     top_m_cmis = []
     top_m_avg_cmi = None
 
+    mi_dict = {}
+
     while len(cand_features) > 0:
         # Compute the candidate with the highest CMI with the target.
         highest_cmi, best_feat = -np.inf, None
         for feat in cand_features:
             cond = base_features + qualified_features
-            cmi = compute_cmi(df=df, feature=feat, target=params.target, cond=cond)
+            logger.info(f"Computing CMI for feature {feat}")
+            cmi, new_dict = compute_cmi(df=df, feature=feat, target=params.target, cond=cond, num_bins=params.num_bins, ref_dict=mi_dict)
+            mi_dict.update(new_dict)
             if cmi > highest_cmi:
                 highest_cmi = cmi
                 best_feat = feat

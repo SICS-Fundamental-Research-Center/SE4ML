@@ -9,10 +9,35 @@ EXP_QUEUE:
   # - jannis_standalone
   # - miniboone_standalone
   # - school_autofeat
-  - steel_autofeat
+  # - steel_autofeat
+  - school_vary_bins
 
 
 EXP_POOL:
+  school_vary_bins:
+    DATASET: 
+      - school
+    BASE_SCHEMA:
+      - empty_base
+      # - custom_1
+    ML_MODEL:
+      - LinearModel
+    BASELINE:
+      - se
+    SELECTION_BUDGET:
+      - 28
+    NUM_BINS:
+      # - 0
+      # - 5
+      # - 10
+      - 15
+      # - 20
+    RANDOM_FOREST_SUGGESTION_BUDGET:
+      - 8
+    LLM_SUGGESTION_BUDGET:
+      - 8
+    ENABLE_HPO:
+      - True
   steel_autofeat:
     DATASET: 
       - steel
@@ -153,6 +178,8 @@ EXP_POOL:
       # - 4
       # - 8
       # - 15
+    BASE_SCHEMA:
+      - full_base
   adult_standalone:
     DATASET: 
       - adult

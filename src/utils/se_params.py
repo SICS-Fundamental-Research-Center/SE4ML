@@ -38,9 +38,7 @@ class SEParams:
         self.target = self.config.get("DATASET_POOL") \
                                  .get(self.dataset_name) \
                                  .get("TARGET")
-        self.base_schema_mode = self.config.get("DATASET_POOL") \
-                                           .get(self.dataset_name) \
-                                           .get("BASE_SCHEMA_MODE")
+        self.base_schema_mode = self.config.get("BASE_SCHEMA")
         self.base_schema = self.config.get("DATASET_POOL") \
                                       .get(self.dataset_name) \
                                       .get("BASE_SCHEMA_MODE_POOL") \
@@ -91,7 +89,7 @@ class SEParams:
 
         hpo_status = "enableHPO" if self.enable_hpo else "disableHPO"
         self.signature = (
-            f"{hpo_status}_{self.base_schema_mode}_{self.dataset_name}_"
+            f"{hpo_status}_{self.num_bins}_{self.base_schema_mode}_{self.dataset_name}_"
             f"{self.llm_model}_{self.null_test_threshold}_{self.num_bins}_"
             f"{self.ml_model_shortname}_{self.eval_metric}_"
             f"{self.test_ratio}_{self.valid_ratio}_{self.num_folds}_"

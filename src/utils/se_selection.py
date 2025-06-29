@@ -79,8 +79,6 @@ def sample_data(hot_data: pd.DataFrame,
         logger.warning("Sampled data is empty. Please check the loss table or the sampling parameters.")
         logger.info(loss_table)
         logger.info(random_indicators)
-        while True:
-            pass
     return sampled_data
 
 
@@ -414,10 +412,16 @@ def cross_validation(iter_num: int,
                      qualified_aug_data: pd.DataFrame,
                      data_schema: list,
                      params: SEParams) -> tuple[float, pd.Series]:
-
+    projected_df = qualified_aug_data[data_schema]
+    if len(projected_df.columns) <= 1:
+        logger.warning(
+            f"Projected data has only one column (target), "
+            f"skipping cross-validation in iteration {iter_num}."
+        )
+        return 0.0, pd.Series([1] * len(projected_df), dtype=float)
+    
     # Initialize the KFold.
     kf = KFold(n_splits=params.num_folds, shuffle=True, random_state=params.random_seed)
-    projected_df = qualified_aug_data[data_schema]
     scores, losses = [], []
     for fold, (train_idx, val_idx) in enumerate(kf.split(projected_df)):
         logger.info(f"Processing fold {fold + 1}/{params.num_folds} in iteraton {iter_num}")

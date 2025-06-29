@@ -333,11 +333,29 @@ def selection(qualified_aug_data_hot: pd.DataFrame,
         return data_hot_aug, data_test_aug
 
 
-    # Integrity checks.
-    assert len(selection_pool) >= params.selection_budget, (
-        f"The number of qualified candidates {len(selection_pool)} "
-        f"is less than the selection budget {params.selection_budget}."
-    )
+    if len(selection_pool)  < params.selection_budget:
+         # Project the selected features onto the hot and test data.
+        data_hot_aug = qualified_aug_data_hot[base_feats + selection_pool]
+        data_test_aug = qualified_aug_data_test[base_feats + selection_pool]
+
+        if not os.path.exists(params.selection_home):
+            os.makedirs(params.selection_home)
+
+        # Save the selected features
+        data_hot_aug.to_csv(
+            params.sel_data_hot_aug, index=False
+        )
+        logger.info(
+            f"Saved selected features to hot data augmentation file: {params.sel_data_hot_aug}"
+        )
+        data_test_aug.to_csv(
+            params.sel_data_test_aug, index=False
+        )
+        logger.info(
+            f"Saved selected features to test data augmentation file: {params.sel_data_test_aug}"
+        )
+        return data_hot_aug, data_test_aug
+
 
     selected_feats, accs = [[]], []
     best_feats, best_acc = [], 0

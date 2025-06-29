@@ -27,9 +27,7 @@ class EnricherBase:
         self.target = self.config.get("DATASET_POOL") \
                                  .get(self.config.get("DATASET")) \
                                  .get("TARGET")
-        self.base_schema_mode = self.config.get("DATASET_POOL") \
-                                           .get(self.dataset) \
-                                           .get("BASE_SCHEMA_MODE")
+        self.base_schema_mode = self.config.get("BASE_SCHEMA")
         self.base_schema = self.config.get("DATASET_POOL") \
                                       .get(self.dataset) \
                                       .get("BASE_SCHEMA_MODE_POOL") \
@@ -75,7 +73,8 @@ class EnricherBase:
     
     def data_init(self) -> None:
         self.data = pd.read_csv(self.data_path, encoding="utf-8")
-        self.data.dropna(inplace=True)
+        # self.data.dropna(inplace=True)
+        self.data.fillna(0, inplace=True)
         self.data.reset_index(drop=True, inplace=True)
 
         # Process label.

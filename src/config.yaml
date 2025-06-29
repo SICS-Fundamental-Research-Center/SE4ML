@@ -74,6 +74,8 @@ DATASET_POOL:
     TARGET: class
     BASE_SCHEMA_MODE: custom_1
     BASE_SCHEMA_MODE_POOL:
+      empty_base: ["class"]
+      full_base: [DBN,School_Name,School_Type,Total_Parent_Response_Rate,Total_Teacher_Response_Rate,Total_Student_Response_Rate,class,sch_type,location,enrollment,borough,studentsurvey,rr_t,rr_p,nr_t,nr_p,saf_tot_10,com_tot_10,eng_tot_10,aca_tot_10,Total_Academic_Expectations_Score,Total_Communication_Score,Total_Engagement_Score,Total_Safety_and_Respect_Score]
       custom_1: ["DBN","School_Name","School_Type","Total_Parent_Response_Rate","Total_Teacher_Response_Rate","Total_Student_Response_Rate","class"]
   adult:
     DATA_FILE: main.csv
@@ -197,7 +199,7 @@ ML_MODEL_POOL:
       lite: {}
       std: {}
 
-MAX_SAMPLE_SIZE: 500
+MAX_SAMPLE_SIZE: 200
 
 # GENERATION PHASE
 PREFILTERING_EPSILON: 5000
