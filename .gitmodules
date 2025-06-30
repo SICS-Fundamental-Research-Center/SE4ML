@@ -1,3 +1,6 @@
 [submodule "third_party/FeatAug"]
 	path = third_party/FeatAug
 	url = git@github.com:sfu-db/FeatAug.git
+[submodule "third_party/RECON"]
+	path = third_party/RECON
+	url = git@github.com:for0nething/RECON.git
