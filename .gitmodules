@@ -10,3 +10,6 @@
 [submodule "third_party/CoDi"]
 	path = third_party/CoDi
 	url = git@github.com:ChaejeongLee/CoDi.git
+[submodule "third_party/RAFT"]
+	path = third_party/RAFT
+	url = git@github.com:coco11563/Traceable_Automatic_Feature_Transformation_via_Cascading_Actor-Critic_Agents.git
