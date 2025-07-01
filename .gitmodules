@@ -7,3 +7,6 @@
 [submodule "third_party/MTR"]
 	path = third_party/MTR
 	url = git@github.com:somaonishi/MTR.git
+[submodule "third_party/CoDi"]
+	path = third_party/CoDi
+	url = git@github.com:ChaejeongLee/CoDi.git
