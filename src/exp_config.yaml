@@ -10,10 +10,28 @@ EXP_QUEUE:
   # - miniboone_standalone
   # - school_autofeat
   # - steel_autofeat
-  - school_vary_bins
+  # - school_vary_bins
+  - f1_lr_vary_model_data
+
 
 
 EXP_POOL:
+  f1_lr_vary_model_data:
+    DATASET:
+      - school
+    BASELINE:
+      - random
+      - zero
+    ML_MODEL:
+      - LinearModel
+    SELECTION_BUDGET:
+      - 5
+    RANDOM_FOREST_SUGGESTION_BUDGET:
+      - 10
+    LLM_SUGGESTION_BUDGET:
+      - 10
+    ENABLE_HPO:
+      - True
   school_vary_bins:
     DATASET: 
       - school

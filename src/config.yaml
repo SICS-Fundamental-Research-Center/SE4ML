@@ -7,9 +7,9 @@ ENABLE_HPO: False
 # DATASET
 DATASET: german
 BASE_TABLE: None
-NUM_BINS: 10
+NUM_BINS: 15
 VAL_LEN_RATIO: 0.05
-BASE_SCHEMA: full_base
+BASE_SCHEMA: custom_1
 DATASET_POOL:
   bioresponse:
     DATA_FILE: main.csv

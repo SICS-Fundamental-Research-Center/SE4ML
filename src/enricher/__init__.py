@@ -6,3 +6,5 @@ from .enricher_base import EnricherBase
 from .enricher_openfe import EnricherOpenFE
 from .enricher_se import EnricherSE
 from .enricher_autofeat import EnricherAutoFeat
+from .enricher_random import EnricherRandom
+from .enricher_zero import EnricherZero

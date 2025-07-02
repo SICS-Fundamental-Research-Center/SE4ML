@@ -4,7 +4,13 @@ import pandas as pd
 import logging
 import yaml
 import itertools
-from enricher import EnricherOpenFE, EnricherSE, EnricherAutoFeat
+from enricher import (
+    EnricherRandom,
+    EnricherZero,
+    EnricherSE, 
+    EnricherOpenFE, 
+    EnricherAutoFeat
+)
 
 
 logger = logging.getLogger(__name__)
@@ -46,6 +52,8 @@ def eval_enrich(config_path: str,
     config_enums = exp_config_enum(exp_config_path=exp_config_path)
 
     model_dict = {
+        "zero": EnricherZero,
+        "random": EnricherRandom,
         "openfe": EnricherOpenFE,
         "se": EnricherSE,
         "autofeat": EnricherAutoFeat
