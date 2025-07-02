@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 
 import os
+import time
 import yaml
 from pathlib import Path
 import logging
@@ -19,7 +20,13 @@ SE_ROOT = os.path.join(PROJECT_ROOT, "src")
 
 if __name__ == "__main__":
 
+    start_time = time.time()
+    
     config_path = os.path.join(SE_ROOT, "config.yaml")
     exp_config_path = os.path.join(SE_ROOT, "exp_config.yaml")
     exp_utils.eval_enrich(config_path=config_path,
                           exp_config_path=exp_config_path)
+    
+    end_time = time.time()
+
+    logger.info(f"Total execution time: {end_time - start_time:.2f} seconds")

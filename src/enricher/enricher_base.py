@@ -2,6 +2,7 @@
 
 import os
 import pandas as pd
+import re
 from sklearn.model_selection import train_test_split
 from sklearn.preprocessing import KBinsDiscretizer
 from autogluon.tabular import TabularPredictor
@@ -72,10 +73,29 @@ class EnricherBase:
 
     
     def data_init(self) -> None:
+
+        def clean_column_name(name):
+            name = name.strip()
+            name = re.sub(r"[ /\\\"\'%:(),]", "_", name)
+            name = re.sub(r"_+", "_", name)  # collapse multiple underscores
+            name = name.strip("_")
+            return name
+
         self.data = pd.read_csv(self.data_path, encoding="utf-8")
-        # self.data.dropna(inplace=True)
-        self.data.fillna(0, inplace=True)
+
+        self.data.columns = [clean_column_name(col) for col in self.data.columns]
+        for col in self.data.columns:
+            if pd.api.types.is_numeric_dtype(self.data[col]):
+                self.data[col] = self.data[col].replace("*", pd.NA)
+                self.data[col] = self.data[col].fillna(-1e9)
+            else:
+                self.data[col] = self.data[col].replace("*", "NA")
+                self.data[col] = self.data[col].fillna("NA")
         self.data.reset_index(drop=True, inplace=True)
+
+        # self.data.dropna(inplace=True)
+        # self.data.fillna(0, inplace=True)
+        # self.data.reset_index(drop=True, inplace=True)
 
         # Process label.
         self.data[self.target] = self.data[self.target].astype("category").cat.codes

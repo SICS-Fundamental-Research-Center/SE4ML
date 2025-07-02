@@ -10,7 +10,7 @@ class EnricherOpenFE(EnricherBase):
         self.ofe = OpenFE()
 
         """ Parameters """
-        self.n_jobs = 16
+        self.n_jobs = 64
 
     def enrich(self) -> None:
         assert self.data_hot is not None, "data_hot is None. Please call data_init() first."
@@ -31,10 +31,22 @@ class EnricherOpenFE(EnricherBase):
 
         self.ofe.fit(data=train_x, label=train_y, n_jobs=self.n_jobs)
 
+        # self.data_hot_aug, self.data_test_aug = \
+        #     transform(self.data_hot, self.data_test,
+        #               self.ofe.new_features_list[:self.selection_budget], 
+        #               n_jobs=self.n_jobs)
+        
+        # For test.
         self.data_hot_aug, self.data_test_aug = \
             transform(self.data_hot, self.data_test,
-                      self.ofe.new_features_list[:self.selection_budget], 
+                      self.ofe.new_features_list[:200], 
                       n_jobs=self.n_jobs)
+
+        # Save the new features.
+        self.data_hot_aug.reset_index(drop=True, inplace=True)
+        self.data_test_aug.reset_index(drop=True, inplace=True)
+        self.data_hot_aug.to_csv(f"{self.dataset}_train_openfe.csv", index=False)
+        self.data_test_aug.to_csv(f"{self.dataset}_test_openfe.csv", index=False)
         
         """
         Adding following lines to ensure that the openfe is only applied to the base schema instead of the entire dataset.
