@@ -92,6 +92,7 @@ DATASET_POOL:
     BASE_SCHEMA_MODE_POOL:
       empty_base: ["class"]
       custom_1: ["DBN","School_Name","School_Type","Total_Parent_Response_Rate","Total_Teacher_Response_Rate","Total_Student_Response_Rate","class"]
+      custom_2: [DBN,School_Name,School_Type,Total_Parent_Response_Rate,Total_Teacher_Response_Rate,Total_Student_Response_Rate,Total_Academic_Expectations_Score,Total_Communication_Score,Total_Engagement_Score,Total_Safety_and_Respect_Score,School_Pupil_Teacher_Ratio,LOCATION_NAME,LOCATION_CATEGORY,ADMINISTRATIVE_DISTRICT,AMERICAN_INDIAN_ALASKAN_NATIVE_STUDENTS_With_2_or_More_Suspensions_or_Removals,ASIAN_STUDENTS_With_2_or_More_Suspensions_or_Removals,BLACK_STUDENTS_With_2_or_More_Suspensions_or_Removals,HISPANIC_STUDENTS_With_2_or_More_Suspensions_or_Removals,WHITE_STUDENTS_With_2_or_More_Suspensions_or_Removals,MULTI_RACIAL_STUDENTS_With_2_or_More_Suspensions_or_Removals,UNKNOWN_STUDENTS_With_2_or_More_Suspensions_or_Removals,TOTAL_STUDENTS_With_2_or_More_Suspensions_or_Removals,Borough,Admin_District,Geographical_District,Location_Code,School_Level,Student_Enrollment,Full_Time_Licensed_PE_Teachers,class]
   adult:
     DATA_FILE: main.csv
     META_DATA_FILE: meta.json
@@ -218,7 +219,7 @@ ML_MODEL_POOL:
       lite: {}
       std: {}
 
-MAX_SAMPLE_SIZE: 200
+MAX_SAMPLE_SIZE: 50
 
 # GENERATION PHASE
 PREFILTERING_EPSILON: 5000

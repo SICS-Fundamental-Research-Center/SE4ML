@@ -276,6 +276,12 @@ def transform(df: pd.DataFrame,
             # If the result is a valid Series, assign it to the result_df
             if isinstance(result, pd.Series):
                 result_df[name] = result
+
+                if result.dtype == "object" or result.dtype.name == "category":
+                    result_df[name] = result_df[name].astype("category")
+                    result_df[name] = result_df[name].cat.codes
+                    result_df[name] = result_df[name].astype("category")
+
                 new_features.append(name)
                 logger.info(f"Feature '{name}' added successfully.")
             else:
@@ -303,12 +309,6 @@ def compute_normalized_mutual_info(
     def is_discrete(series):
         return series.dtype == "object" or series.dtype.name == "category"
 
-    def encode(series):
-        if is_discrete(series):
-            return LabelEncoder().fit_transform(series)
-        else:
-            return series.values
-
     def est_entropy(x):
         if is_discrete(pd.Series(x)):
             p = pd.Series(x).value_counts(normalize=True)
@@ -324,33 +324,34 @@ def compute_normalized_mutual_info(
 
     X, Y = df[feature].fillna(0), df[target].fillna(0)
 
-    X_enc = encode(X)
-    Y_enc = encode(Y)
-
     try:
         if is_discrete(X) and is_discrete(Y):
             # TODO: 1
-            mi = mutual_info_score(X_enc, Y_enc) / np.log(2)
+            mi = mutual_info_score(X, Y) / np.log(2)
         elif is_discrete(Y):
-            mi = mutual_info_classif(X_enc.reshape(-1, 1), Y_enc, discrete_features=True)[0] / np.log(2)
+            mi = mutual_info_classif(X.values.reshape(-1, 1), Y, discrete_features=True)[0] / np.log(2)
         elif is_discrete(X):
-            mi = mutual_info_regression(X_enc.reshape(-1, 1), Y_enc, discrete_features=True)[0] / np.log(2)
+            mi = mutual_info_regression(X.values.reshape(-1, 1), Y, discrete_features=True)[0] / np.log(2)
         else:
-            mi = mutual_info_regression(X_enc.reshape(-1, 1), Y_enc, discrete_features=False)[0] / np.log(2)
+            mi = mutual_info_regression(X.values.reshape(-1, 1), Y, discrete_features=False)[0] / np.log(2)
     except Exception as e:
-        print(feature, X_enc)
-        print(target, Y_enc)
+        print("X is: ")
+        print(feature)
+        print(is_discrete(X))
+        print("Y is:")
+        print(target)
+        print(is_discrete(Y))
         test_df = pd.DataFrame({
-            feature: X_enc,
-            target: Y_enc
+            feature: X,
+            target: Y
         })
         test_df.to_csv("test_mi.csv", index=False)
         raise ValueError(f"Error computing mutual information: {e}")
 
 
 
-    Hx = est_entropy(X_enc)
-    Hy = est_entropy(Y_enc)
+    Hx = est_entropy(X)
+    Hy = est_entropy(Y)
     nmi = mi / min(Hx, Hy) if min(Hx, Hy) > 0 else 0.0
 
     return nmi

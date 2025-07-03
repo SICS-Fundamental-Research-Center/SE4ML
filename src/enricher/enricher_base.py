@@ -102,9 +102,6 @@ class EnricherBase:
         # self.data.fillna(0, inplace=True)
         # self.data.reset_index(drop=True, inplace=True)
 
-        # Process label.
-        self.data[self.target] = self.data[self.target].astype("category").cat.codes
-
         # Process categorical features.
         categorical_features = list(self.data.select_dtypes(exclude=["number"]))
         logger.info(f"Encoding categorical features: {categorical_features}")
