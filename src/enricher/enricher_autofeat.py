@@ -56,7 +56,7 @@ class EnricherAutoFeat(EnricherBase):
 
                 # Materialize the join tree
                 # !!!!!! Modify the source code: autofeat.materialise_join_tree -> tree_functions.materialise_join_tree: Added the target column.
-                df = self.tda.materialise_join_tree(i)
+                df = self.tda.materialise_join_tree(i-1)
 
                 new_cols = []
                 for col in df.columns:
