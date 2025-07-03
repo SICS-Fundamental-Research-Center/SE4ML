@@ -17,6 +17,7 @@ DATASET_POOL:
     META_ATTR_FILE: meta_attr.csv
     TARGET: target
     AUTOFEAT_BASE_TABLE: table_0_0.csv
+    PK: None
     BASE_SCHEMA_MODE: custom_1
     BASE_SCHEMA_MODE_POOL:
       custom_1: ["target","D34","D137","D415","D190","D422","D399","D935","D176","D926","D235"]
@@ -26,6 +27,7 @@ DATASET_POOL:
     META_ATTR_FILE: meta_attr.csv
     TARGET: class
     AUTOFEAT_BASE_TABLE: table_0_0.csv
+    PK: None
     BASE_SCHEMA_MODE: custom_1
     BASE_SCHEMA_MODE_POOL:
       custom_1: ["class","Soil_Type20","Soil_Type36","Soil_Type32","Soil_Type33"]
@@ -35,6 +37,7 @@ DATASET_POOL:
     META_ATTR_FILE: meta_attr.csv
     TARGET: label
     AUTOFEAT_BASE_TABLE: table_0_0.csv
+    PK: None
     BASE_SCHEMA_MODE: custom_1
     BASE_SCHEMA_MODE_POOL:
       custom_1: ["label","meanFixDur","timePrtctg","firstfixDur"]
@@ -44,6 +47,7 @@ DATASET_POOL:
     META_ATTR_FILE: meta_attr.csv
     TARGET: Class
     AUTOFEAT_BASE_TABLE: table_0_0.csv
+    PK: None
     BASE_SCHEMA_MODE: custom_1
     BASE_SCHEMA_MODE_POOL:
       custom_1: ["Class","V13","V12"]
@@ -53,6 +57,7 @@ DATASET_POOL:
     META_ATTR_FILE: meta_attr.csv
     TARGET: class
     AUTOFEAT_BASE_TABLE: table_0_0.csv
+    PK: None
     BASE_SCHEMA_MODE: custom_1
     BASE_SCHEMA_MODE_POOL:
       custom_1: ["class","residence_since","num_dependents","employment"]
@@ -62,6 +67,7 @@ DATASET_POOL:
     META_ATTR_FILE: meta_attr.csv
     TARGET: class
     AUTOFEAT_BASE_TABLE: table_0_0.csv
+    PK: None
     BASE_SCHEMA_MODE: custom_1
     BASE_SCHEMA_MODE_POOL:
       custom_1: ["class","V4","V46","V54","V42"]
@@ -71,6 +77,7 @@ DATASET_POOL:
     META_ATTR_FILE: meta_attr.csv
     TARGET: signal
     AUTOFEAT_BASE_TABLE: table_0_0.csv
+    PK: None
     BASE_SCHEMA_MODE: custom_1
     BASE_SCHEMA_MODE_POOL:
       custom_1: ["signal","ParticleID_19","ParticleID_33","ParticleID_43"]
@@ -80,6 +87,7 @@ DATASET_POOL:
     META_ATTR_FILE: meta_attr.csv
     TARGET: class
     AUTOFEAT_BASE_TABLE: base.csv
+    PK: DBN
     BASE_SCHEMA_MODE: custom_1
     BASE_SCHEMA_MODE_POOL:
       empty_base: ["class"]
@@ -90,6 +98,7 @@ DATASET_POOL:
     META_ATTR_FILE: meta_attr.csv
     TARGET: income
     AUTOFEAT_BASE_TABLE: None
+    PK: None
     BASE_SCHEMA_MODE: full_base
     BASE_SCHEMA_MODE_POOL:
       empty_base: ["income"]
@@ -102,6 +111,7 @@ DATASET_POOL:
     TARGET: class
     AUTOFEAT_BASE_TABLE: None
     BASE_SCHEMA_MODE: empty_base
+    PK: None
     BASE_SCHEMA_MODE_POOL:
       empty_base: ["class"]
       full_base: ["Status of existing checking account","Duration","Credit history",

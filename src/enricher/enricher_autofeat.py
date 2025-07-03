@@ -57,7 +57,16 @@ class EnricherAutoFeat(EnricherBase):
                 # Materialize the join tree
                 # !!!!!! Modify the source code: autofeat.materialise_join_tree -> tree_functions.materialise_join_tree: Added the target column.
                 df = self.tda.materialise_join_tree(i)
-                
+
+                new_cols = []
+                for col in df.columns:
+                    spl = col.split(".csv.")
+                    if len(spl) > 1:
+                        new_cols.append(spl[1])
+                    else:
+                        new_cols.append(col)
+                df.columns = new_cols
+
                 # Split using the same seed.
                 self.data_hot_aug, self.data_test_aug = \
                     train_test_split(df, test_size=self.test_ratio, random_state=self.random_seed)
