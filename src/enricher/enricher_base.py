@@ -76,7 +76,7 @@ class EnricherBase:
 
         def clean_column_name(name):
             name = name.strip()
-            name = re.sub(r"[ /\\\"\'%:(),]", "_", name)
+            name = re.sub(r"[ /\\\"\'%:(),-]", "_", name)
             name = re.sub(r"_+", "_", name)  # collapse multiple underscores
             name = name.strip("_")
             return name
