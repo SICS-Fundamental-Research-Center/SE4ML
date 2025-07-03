@@ -89,7 +89,7 @@ def eval_enrich(config_path: str,
             exp_records["pre_score"].append(pre_score)
             exp_records["post_score"].append(post_score)
             exp_records["improvement"].append(improvement)
-            exp_records["time"] = end_time - start_time
+            exp_records["time"].append(end_time - start_time)
 
             enricher.report()
     
