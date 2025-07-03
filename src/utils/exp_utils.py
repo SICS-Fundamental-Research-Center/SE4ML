@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 
+import os
 import time
 import pandas as pd
 import logging
@@ -77,23 +78,33 @@ def eval_enrich(config_path: str,
 
             enricher = model_dict[injected_config["BASELINE"]](config=injected_config)
 
-            enricher.data_init()
-            start_time = time.time()
-            enricher.enrich()
-            end_time = time.time()
-            pre_score = enricher.pre_eval(method=injected_config["BASELINE"])
-            post_score = enricher.post_eval(method=injected_config["BASELINE"])
+            try:
+                enricher.data_init()
+                start_time = time.time()
+                enricher.enrich()
+                end_time = time.time()
+                pre_score = enricher.pre_eval(method=injected_config["BASELINE"])
+                post_score = enricher.post_eval(method=injected_config["BASELINE"])
 
-            improvement = (post_score - pre_score)
-            exp_records["pre_score"].append(f"{pre_score:.4f}")
-            exp_records["post_score"].append(f"{post_score:.4f}")
-            exp_records["improvement"].append(f"{improvement:.4f}")
-            exp_records["time"].append(f"{end_time - start_time:.2f}")
-            exp_records["spec"].append(exp_signature)
+                improvement = (post_score - pre_score)
+                exp_records["pre_score"].append(f"{pre_score:.4f}")
+                exp_records["post_score"].append(f"{post_score:.4f}")
+                exp_records["improvement"].append(f"{improvement:.4f}")
+                exp_records["time"].append(f"{end_time - start_time:.2f}")
+                exp_records["spec"].append(exp_signature)
 
-            enricher.report()
+                enricher.report()
+            except Exception as e:
+                exp_records["pre_score"].append("0.0")
+                exp_records["post_score"].append("0.0")
+                exp_records["improvement"].append("0.0")
+                exp_records["time"].append("0.0")
+                exp_records["spec"].append(exp_signature)
     
         exp_df = pd.DataFrame(exp_records)
+        if not os.path.exists("exp_report"):
+            os.makedirs("exp_report")
+        exp_df.to_csv(f"exp_report/{exp_signature}.csv", index=False)
         logger.info(
             f"Experiment {exp_item} completed. "
             f"Results:\n{exp_df}"

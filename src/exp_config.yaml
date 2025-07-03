@@ -2,7 +2,6 @@ EXP_QUEUE:
   # - openfe_standalone
   # - german_empty_base
   # - adult_standalone
-  # - school_standalone
   # - bioresponse_standalone
   # - eyemove_standalone
   # - steel_standalone
@@ -12,19 +11,20 @@ EXP_QUEUE:
   # - steel_autofeat
   # - school_vary_bins
   - f1_lr_vary_model_data
+  - school_standalone
 
 
 
 EXP_POOL:
   f1_lr_vary_model_data:
     DATASET:
-      # - school
-      - bioresponse
+      - school
+      # - bioresponse
       # - eyemove
     BASELINE:
-      # - zero
-      # - random
-      - autofeat
+      - zero
+      - random
+      # - autofeat
     ML_MODEL:
       - LinearModel
     SELECTION_BUDGET:
@@ -44,7 +44,8 @@ EXP_POOL:
     ML_MODEL:
       - LinearModel
     BASELINE:
-      - se
+      - openfe
+      # - se
     SELECTION_BUDGET:
       - 28
     NUM_BINS:
@@ -173,17 +174,18 @@ EXP_POOL:
       - LinearModel
       # - XGBoost
     BASELINE:
-      - se
+      # - se
+      - openfe
     SELECTION_BUDGET:
       # - 1
       # - 2
       # - 3
       # - 4
-      - 5
+      - 10
     RANDOM_FOREST_SUGGESTION_BUDGET:
-      - 8
+      - 10
     LLM_SUGGESTION_BUDGET:
-      - 8
+      - 10
     
   openfe_standalone:
     DATASET: 

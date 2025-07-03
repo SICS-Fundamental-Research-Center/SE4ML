@@ -2,6 +2,7 @@
 baselines
 data
 src/enricher/eval
+exp_report/
 AutogluonModels
 
 # Byte-compiled / optimized / DLL files

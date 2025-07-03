@@ -43,9 +43,9 @@ class EnricherOpenFE(EnricherBase):
         #               self.ofe.new_features_list[:200],    # TODO: Remove the ":200" limit later.
         #               n_jobs=self.n_jobs)
 
-        # Save the new features.
-        self.data_hot_aug.reset_index(drop=True, inplace=True)
-        self.data_test_aug.reset_index(drop=True, inplace=True)
-        self.data_hot_aug.to_csv(f"{self.dataset}_train_openfe.csv", index=False)
-        self.data_test_aug.to_csv(f"{self.dataset}_test_openfe.csv", index=False)
+        # # Save the new features.
+        # self.data_hot_aug.reset_index(drop=True, inplace=True)
+        # self.data_test_aug.reset_index(drop=True, inplace=True)
+        # self.data_hot_aug.to_csv(f"{self.dataset}_train_openfe.csv", index=False)
+        # self.data_test_aug.to_csv(f"{self.dataset}_test_openfe.csv", index=False)
         
