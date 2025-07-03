@@ -18,10 +18,13 @@ EXP_QUEUE:
 EXP_POOL:
   f1_lr_vary_model_data:
     DATASET:
-      - school
+      # - school
+      - bioresponse
+      # - eyemove
     BASELINE:
-      - random
-      - zero
+      # - zero
+      # - random
+      - autofeat
     ML_MODEL:
       - LinearModel
     SELECTION_BUDGET:
@@ -196,8 +199,6 @@ EXP_POOL:
       # - 4
       # - 8
       # - 15
-    BASE_SCHEMA:
-      - full_base
   adult_standalone:
     DATASET: 
       - adult

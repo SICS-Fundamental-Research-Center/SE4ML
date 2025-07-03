@@ -15,7 +15,9 @@ class EnricherAutoFeat(EnricherBase):
         super().__init__(config=config)
 
         self.tda = TDA(repository_location=os.path.join(self.PROJECT_ROOT, "data", "autofeat"))
-        self.base_table = self.config.get("BASE_TABLE")
+        self.base_table = self.config.get("DATASET_POOL") \
+                                     .get(self.config.get("DATASET")) \
+                                     .get("AUTOFEAT_BASE_TABLE")
 
 
         self.tda.set_base_table(base_table=os.path.join(self.dataset, self.base_table), target_column=self.target)
@@ -50,6 +52,7 @@ class EnricherAutoFeat(EnricherBase):
                 assert i > 0, f"Invalid selection: i={i}, budget={self.selection_budget}, get:{len(feats)}. "
 
                 logger.info(f"Selected Tree {i-1} with {len(self.tda.trees[i-1].features)} features.")
+                logger.info(f"Selected Features: {self.tda.trees[i-1].features}")
 
                 # Materialize the join tree
                 # !!!!!! Modify the source code: autofeat.materialise_join_tree -> tree_functions.materialise_join_tree: Added the target column.
