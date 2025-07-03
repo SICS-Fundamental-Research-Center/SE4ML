@@ -16,6 +16,7 @@ DATASET_POOL:
     META_DATA_FILE: meta.json
     META_ATTR_FILE: meta_attr.csv
     TARGET: target
+    AUTOFEAT_BASE_TABLE: table_0_0.csv
     BASE_SCHEMA_MODE: custom_1
     BASE_SCHEMA_MODE_POOL:
       custom_1: ["target","D34","D137","D415","D190","D422","D399","D935","D176","D926","D235"]
@@ -24,6 +25,7 @@ DATASET_POOL:
     META_DATA_FILE: meta.json
     META_ATTR_FILE: meta_attr.csv
     TARGET: class
+    AUTOFEAT_BASE_TABLE: table_0_0.csv
     BASE_SCHEMA_MODE: custom_1
     BASE_SCHEMA_MODE_POOL:
       custom_1: ["class","Soil_Type20","Soil_Type36","Soil_Type32","Soil_Type33"]
@@ -32,6 +34,7 @@ DATASET_POOL:
     META_DATA_FILE: meta.json
     META_ATTR_FILE: meta_attr.csv
     TARGET: label
+    AUTOFEAT_BASE_TABLE: table_0_0.csv
     BASE_SCHEMA_MODE: custom_1
     BASE_SCHEMA_MODE_POOL:
       custom_1: ["label","meanFixDur","timePrtctg","firstfixDur"]
@@ -40,6 +43,7 @@ DATASET_POOL:
     META_DATA_FILE: meta.json
     META_ATTR_FILE: meta_attr.csv
     TARGET: Class
+    AUTOFEAT_BASE_TABLE: table_0_0.csv
     BASE_SCHEMA_MODE: custom_1
     BASE_SCHEMA_MODE_POOL:
       custom_1: ["Class","V13","V12"]
@@ -48,6 +52,7 @@ DATASET_POOL:
     META_DATA_FILE: meta.json
     META_ATTR_FILE: meta_attr.csv
     TARGET: class
+    AUTOFEAT_BASE_TABLE: table_0_0.csv
     BASE_SCHEMA_MODE: custom_1
     BASE_SCHEMA_MODE_POOL:
       custom_1: ["class","residence_since","num_dependents","employment"]
@@ -56,6 +61,7 @@ DATASET_POOL:
     META_DATA_FILE: meta.json
     META_ATTR_FILE: meta_attr.csv
     TARGET: class
+    AUTOFEAT_BASE_TABLE: table_0_0.csv
     BASE_SCHEMA_MODE: custom_1
     BASE_SCHEMA_MODE_POOL:
       custom_1: ["class","V4","V46","V54","V42"]
@@ -64,6 +70,7 @@ DATASET_POOL:
     META_DATA_FILE: meta.json
     META_ATTR_FILE: meta_attr.csv
     TARGET: signal
+    AUTOFEAT_BASE_TABLE: table_0_0.csv
     BASE_SCHEMA_MODE: custom_1
     BASE_SCHEMA_MODE_POOL:
       custom_1: ["signal","ParticleID_19","ParticleID_33","ParticleID_43"]
@@ -72,16 +79,17 @@ DATASET_POOL:
     META_DATA_FILE: meta.json
     META_ATTR_FILE: meta_attr.csv
     TARGET: class
+    AUTOFEAT_BASE_TABLE: base.csv
     BASE_SCHEMA_MODE: custom_1
     BASE_SCHEMA_MODE_POOL:
       empty_base: ["class"]
-      full_base: [DBN,School_Name,School_Type,Total_Parent_Response_Rate,Total_Teacher_Response_Rate,Total_Student_Response_Rate,class,sch_type,location,enrollment,borough,studentsurvey,rr_t,rr_p,nr_t,nr_p,saf_tot_10,com_tot_10,eng_tot_10,aca_tot_10,Total_Academic_Expectations_Score,Total_Communication_Score,Total_Engagement_Score,Total_Safety_and_Respect_Score]
       custom_1: ["DBN","School_Name","School_Type","Total_Parent_Response_Rate","Total_Teacher_Response_Rate","Total_Student_Response_Rate","class"]
   adult:
     DATA_FILE: main.csv
     META_DATA_FILE: meta.json
     META_ATTR_FILE: meta_attr.csv
     TARGET: income
+    AUTOFEAT_BASE_TABLE: None
     BASE_SCHEMA_MODE: full_base
     BASE_SCHEMA_MODE_POOL:
       empty_base: ["income"]
@@ -92,6 +100,7 @@ DATASET_POOL:
     META_DATA_FILE: meta.json
     META_ATTR_FILE: meta_attr.csv
     TARGET: class
+    AUTOFEAT_BASE_TABLE: None
     BASE_SCHEMA_MODE: empty_base
     BASE_SCHEMA_MODE_POOL:
       empty_base: ["class"]

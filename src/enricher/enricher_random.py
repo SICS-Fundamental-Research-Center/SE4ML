@@ -13,7 +13,7 @@ class EnricherRandom(EnricherBase):
 
     def enrich(self) -> None:
 
-        selection_pool = list(set(self.data_hot.columns) - set(self.base_schema))
+        selection_pool = sorted(set(self.data_hot.columns) - set(self.base_schema))
 
         # Random selection.
         selected_features = random.sample(selection_pool, self.selection_budget)

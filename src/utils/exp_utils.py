@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 
+import time
 import pandas as pd
 import logging
 import yaml
@@ -61,10 +62,11 @@ def eval_enrich(config_path: str,
 
     for exp_item, exp_enums in config_enums.items():
         exp_records = {
-            "spec": [],
             "pre_score": [],
             "post_score": [],
-            "improvement": []
+            "improvement": [],
+            "time": [],
+            "spec": [],
         }
         for exp_enum in exp_enums:
             exp_signature = '_'.join(str(v) for v in exp_enum.values())
@@ -76,15 +78,18 @@ def eval_enrich(config_path: str,
             enricher = model_dict[injected_config["BASELINE"]](config=injected_config)
 
             enricher.data_init()
+            start_time = time.time()
             enricher.enrich()
+            end_time = time.time()
             pre_score = enricher.pre_eval(method=injected_config["BASELINE"])
             post_score = enricher.post_eval(method=injected_config["BASELINE"])
 
             improvement = (post_score - pre_score)
+            exp_records["pre_score"].append(f"{pre_score:.4f}")
+            exp_records["post_score"].append(f"{post_score:.4f}")
+            exp_records["improvement"].append(f"{improvement:.4f}")
+            exp_records["time"].append(f"{end_time - start_time:.2f}")
             exp_records["spec"].append(exp_signature)
-            exp_records["pre_score"].append(pre_score)
-            exp_records["post_score"].append(post_score)
-            exp_records["improvement"].append(improvement)
 
             enricher.report()
     
