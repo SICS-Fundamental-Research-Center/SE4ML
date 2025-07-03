@@ -43,6 +43,11 @@ class SEParams:
                                       .get(self.dataset_name) \
                                       .get("BASE_SCHEMA_MODE_POOL") \
                                       .get(self.base_schema_mode)
+        self.pk = [self.config.get("DATASET_POOL") \
+                   .get(self.dataset_name) \
+                   .get("PK")]
+        if self.pk[0] == "None":
+            self.pk = []
 
         # LLM parameters.
         self.llm_model = self.config.get("LLM_MODEL")

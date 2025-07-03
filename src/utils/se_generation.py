@@ -69,12 +69,18 @@ def sample_data(hot_data: pd.DataFrame,
         logger.info(f"Loading predictor from {params.gen_sampling_ml_model_path}")
         predictor = TabularPredictor.load(params.gen_sampling_ml_model_path)
     else:
+        # Remove the PK from the current training schema.
+        training_schema = hot_data_proj.columns.tolist().copy()
+        for k in params.pk:
+            if k in training_schema:
+                training_schema.remove(k)
+
         predictor = TabularPredictor(
             label=params.target, 
             eval_metric=params.eval_metric,
             path=params.gen_sampling_ml_model_path,
             verbosity=0).fit(
-                train_data=hot_data_proj,
+                train_data=hot_data_proj[training_schema],
                 hyperparameters={params.ml_model_shortname: params.ml_model_config["lite"]})
 
 
@@ -196,6 +202,9 @@ def get_aggregation_operators(sampled_data: pd.DataFrame,
     agg_columns = data_schema
     if params.target in agg_columns:
         agg_columns.remove(params.target)
+    for col in params.pk:
+        if col in agg_columns:
+            agg_columns.remove(col)
 
     # Prepare the prompt for feature aggregation.
     agg_prompt = prompts.PROMPTS["FEAT_AGG"].format(

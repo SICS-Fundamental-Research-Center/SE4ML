@@ -264,13 +264,19 @@ def feature_selection(iter_num: int,
                 logger.info(f"Loading predictor from {model_path}")
                 predictor = TabularPredictor.load(model_path)
             else:
+                # Remove the PK from the current training schema.
+                training_schema = train_df.columns.tolist().copy()
+                for k in params.pk:
+                    if k in training_schema:
+                        training_schema.remove(k)
+
                 predictor = TabularPredictor(
                     label=params.target,
                     eval_metric=params.eval_metric,
                     path=model_path,
                     verbosity=0,
                 ).fit(
-                    train_data=train_df,
+                    train_data=train_df[training_schema],
                     hyperparameters={params.ml_model_shortname: params.ml_model_config["std"]})
             performance = predictor.evaluate(val_df)
             scores.append(performance[params.eval_metric])
@@ -373,13 +379,19 @@ def feature_selection_lasso(iter_num: int,
             logger.info(f"Loading predictor from {model_path}")
             predictor = TabularPredictor.load(model_path)
         else:
+            # Remove the PK from the current training schema.
+            training_schema = train_df.columns.tolist().copy()
+            for k in params.pk:
+                if k in training_schema:
+                    training_schema.remove(k)
+
             predictor = TabularPredictor(
                 label=params.target,
                 eval_metric=params.eval_metric,
                 path=model_path,
                 verbosity=0,
             ).fit(
-                train_data=train_df,
+                train_data=train_df[training_schema],
                 hyperparameters={params.ml_model_shortname: params.ml_model_config["std"]})
         performance = predictor.evaluate(val_df)
         scores.append(performance[params.eval_metric])
@@ -434,13 +446,19 @@ def cross_validation(iter_num: int,
             logger.info(f"Loading predictor from {model_path}")
             predictor = TabularPredictor.load(model_path)
         else:
+            # Remove the PK from the current training schema.
+            training_schema = train_df.columns.tolist().copy()
+            for k in params.pk:
+                if k in training_schema:
+                    training_schema.remove(k)
+
             predictor = TabularPredictor(
                 label=params.target,
                 eval_metric=params.eval_metric,
                 path=model_path,
                 verbosity=0,
             ).fit(
-                train_data=train_df,
+                train_data=train_df[training_schema],
                 hyperparameters={params.ml_model_shortname: params.ml_model_config["std"]})
         performance = predictor.evaluate(val_df)
         scores.append(performance[params.eval_metric])

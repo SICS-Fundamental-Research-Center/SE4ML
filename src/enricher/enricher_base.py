@@ -28,6 +28,11 @@ class EnricherBase:
         self.target = self.config.get("DATASET_POOL") \
                                  .get(self.config.get("DATASET")) \
                                  .get("TARGET")
+        self.pk = [self.config.get("DATASET_POOL") \
+                   .get(self.dataset) \
+                   .get("PK")]
+        if self.pk[0] == "None":
+            self.pk = []
         self.base_schema_mode = self.config.get("BASE_SCHEMA")
         self.base_schema = self.config.get("DATASET_POOL") \
                                       .get(self.dataset) \
@@ -152,12 +157,22 @@ class EnricherBase:
             self.pre_score = 0
             return self.pre_score
         
-        self.pre_score = self.eval(self.data_hot[self.base_schema], 
-                                   self.data_test[self.base_schema], method, "pre")
+        eval_schema = self.base_schema.copy()
+        for k in self.pk:
+            assert k in eval_schema, f"Primary key {k} not in evaluation schema."
+            eval_schema.remove(k)
+        self.pre_score = self.eval(self.data_hot[eval_schema], 
+                                   self.data_test[eval_schema], method, "pre")
         return self.pre_score
 
     def post_eval(self, method) -> float:
-        self.post_score = self.eval(self.data_hot_aug, self.data_test_aug, method, "post")
+        eval_schema = self.data_hot_aug.columns.tolist().copy()
+        for k in self.pk:
+            assert k in eval_schema, f"Primary key {k} not in evaluation schema."
+            eval_schema.remove(k)
+        self.post_score = self.eval(self.data_hot_aug[eval_schema], 
+                                    self.data_test_aug[eval_schema], 
+                                    method, "post")
         return self.post_score
 
     def report(self) -> None:
