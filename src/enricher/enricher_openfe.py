@@ -20,27 +20,28 @@ class EnricherOpenFE(EnricherBase):
         """
         Adding following lines to ensure that the openfe is only applied to the base schema instead of the entire dataset.
         """
-        # # Projection
-        # self.data_hot = self.data_hot[self.base_schema]
-        # self.data_test = self.data_test[self.base_schema]
 
-        # columns_to_drop = list(set(self.data_hot.columns) - set(self.base_schema))
+        if len(self.base_schema) > 1:  
+            # In this case, the data schema is not empty (contains at least one feature besides the target).
+            # Project the data_hot and data_test to the base schema.
+            self.data_hot = self.data_hot[self.base_schema]
+            self.data_test = self.data_test[self.base_schema]
 
         train_x = self.data_hot.drop(columns=[self.target])
         train_y = self.data_hot[self.target]
 
         self.ofe.fit(data=train_x, label=train_y, n_jobs=self.n_jobs)
 
-        # self.data_hot_aug, self.data_test_aug = \
-        #     transform(self.data_hot, self.data_test,
-        #               self.ofe.new_features_list[:self.selection_budget], 
-        #               n_jobs=self.n_jobs)
-        
-        # For test.
         self.data_hot_aug, self.data_test_aug = \
             transform(self.data_hot, self.data_test,
-                      self.ofe.new_features_list[:200], 
+                      self.ofe.new_features_list[:self.selection_budget], 
                       n_jobs=self.n_jobs)
+        
+        # # For test.
+        # self.data_hot_aug, self.data_test_aug = \
+        #     transform(self.data_hot, self.data_test,
+        #               self.ofe.new_features_list[:200],    # TODO: Remove the ":200" limit later.
+        #               n_jobs=self.n_jobs)
 
         # Save the new features.
         self.data_hot_aug.reset_index(drop=True, inplace=True)
@@ -48,11 +49,3 @@ class EnricherOpenFE(EnricherBase):
         self.data_hot_aug.to_csv(f"{self.dataset}_train_openfe.csv", index=False)
         self.data_test_aug.to_csv(f"{self.dataset}_test_openfe.csv", index=False)
         
-        """
-        Adding following lines to ensure that the openfe is only applied to the base schema instead of the entire dataset.
-        """
-        # # Drop columns that are not in the base schema
-        # self.data_hot_aug.drop(columns=columns_to_drop, inplace=True, errors='ignore')
-        # self.data_test_aug.drop(columns=columns_to_drop, inplace=True, errors='ignore')
-
-        # print(self.data_hot_aug.columns.tolist())
