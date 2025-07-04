@@ -365,11 +365,12 @@ def selection(qualified_aug_data_hot: pd.DataFrame,
     for iter_num in range(params.selection_budget):
         # 1. Cross-validation.
         acc, loss_series = se_selection.cross_validation(
-            iter_num = 0,
+            iter_num=iter_num,
             qualified_aug_data=qualified_aug_data_hot,
             data_schema=base_feats + selected_feats[-1],
             params=params
         )
+
         # Update acc and loss table.
         accs.append(acc)
         if loss_table is None:
