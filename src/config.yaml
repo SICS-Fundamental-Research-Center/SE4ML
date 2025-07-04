@@ -197,13 +197,9 @@ ML_MODEL_POOL:
   NeuralNetTorch:
     SHORTNAME: NN_TORCH
     CONFIG:
-      lite:
-        epochs: 5
+      lite: 
+        num_epochs: 5
         learning_rate: 0.01
-        hidden_size: 16
-        dropout_prob: 0.2
-        weight_decay: 1e-4
-        batch_size: 128
       std: {}
   NeuralNetFastAI:
     SHORTNAME: FASTAI
@@ -229,15 +225,7 @@ ML_MODEL_POOL:
   FTTransformer:
     SHORTNAME: FT_TRANSFORMER
     CONFIG:
-      lite: 
-        epochs: 5
-        learning_rate: 0.001
-        num_heads: 1
-        num_layers: 1
-        hidden_dim: 16
-        ffn_dropout: 0.2
-        attention_dropout: 0.2
-        batch_size: 128
+      lite: {}
       std: {}
   TabPFN:
     SHORTNAME: TABPFN
