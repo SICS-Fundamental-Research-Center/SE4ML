@@ -202,7 +202,9 @@ def suggest_by_llm(iter_num: int,
     with open(llm_suggestion_file, "w", encoding="utf-8") as f:
         f.write(resp_content)
 
-    return json.loads(resp_content)[:params.llm_suggestion_budget]
+    # TODO: Just for test. 
+    return json.loads(resp_content)[:params.rf_suggestion_budget]
+    # return json.loads(resp_content)[:params.llm_suggestion_budget]
 
 
 def feature_suggestion(iter_num: int,
