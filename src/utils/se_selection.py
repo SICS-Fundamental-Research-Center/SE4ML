@@ -66,9 +66,12 @@ def sample_data(hot_data: pd.DataFrame,
 
     # Data sampling.
     sampled_data = hot_data[accept_vec]
-    # Clip the sampled data to fit the max sample size.
-    if len(sampled_data) > params.max_sample_size:
-        sampled_data = sampled_data.sample(n=params.max_sample_size, random_state=params.random_seed)
+    
+    # The following statements are commented and moved to `suggested_by_llm` since only LLM has the context limit.
+
+    # # Clip the sampled data to fit the max sample size.
+    # if len(sampled_data) > params.max_sample_size:
+    #     sampled_data = sampled_data.sample(n=params.max_sample_size, random_state=params.random_seed)
 
     if not os.path.exists(params.selection_home):
         os.makedirs(params.selection_home)
@@ -155,6 +158,12 @@ def suggest_by_llm(iter_num: int,
                    data_sample: pd.DataFrame,
                    candidate_feats: list,
                    params: SEParams) -> list:
+    
+    sampled_data = data_sample.copy()
+    if len(sampled_data) > params.max_sample_size:
+        sampled_data = sampled_data.sample(
+            n=params.max_sample_size, random_state=params.random_seed)
+
     # Load the LLM cache if it exists.
     llm_suggestion_file = f"{params.sel_llm_suggestion_name}_{iter_num}.json"
     if os.path.exists(llm_suggestion_file):
@@ -168,7 +177,7 @@ def suggest_by_llm(iter_num: int,
     with open(params.meta_attr_path, "r", encoding="utf-8") as f:
         meta_attrs_str = f.read()
     
-    data_samples_str = data_sample.to_csv(index=False)
+    data_samples_str = sampled_data.to_csv(index=False)
 
     # Prepare the prev attrs and accs.
     atts_accs = pd.DataFrame({
