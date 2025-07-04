@@ -277,6 +277,12 @@ def transform(df: pd.DataFrame,
             if isinstance(result, pd.Series):
                 result_df[name] = result
 
+                # Fillna
+                if pd.api.types.is_numeric_dtype(result):
+                    result_df[name].fillna(-1e9, inplace=True)
+                else:
+                    result_df[name].fillna("NA", inplace=True)
+
                 if result.dtype == "object" or result.dtype.name == "category":
                     result_df[name] = result_df[name].astype("category")
                     result_df[name] = result_df[name].cat.codes
@@ -322,7 +328,9 @@ def compute_normalized_mutual_info(
             df[target].astype("category").cat.codes.ravel()
         )
 
-    X, Y = df[feature].fillna(0), df[target].fillna(0)
+    X, Y = df[feature], df[target]
+    assert not X.isna().any(), f"Feature {feature} contains NA values"
+    assert not Y.isna().any(), f"Target {target} contains NA values"
 
     try:
         if is_discrete(X) and is_discrete(Y):
