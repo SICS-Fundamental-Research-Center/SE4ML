@@ -11,7 +11,8 @@ from enricher import (
     EnricherZero,
     EnricherSE, 
     EnricherOpenFE, 
-    EnricherAutoFeat
+    EnricherAutoFeat,
+    EnricherRaft,
 )
 
 
@@ -58,7 +59,8 @@ def eval_enrich(config_path: str,
         "random": EnricherRandom,
         "openfe": EnricherOpenFE,
         "se": EnricherSE,
-        "autofeat": EnricherAutoFeat
+        "autofeat": EnricherAutoFeat,
+        "raft": EnricherRaft,
     }
 
     for exp_item, exp_enums in config_enums.items():
