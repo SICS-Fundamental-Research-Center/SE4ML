@@ -339,8 +339,10 @@ def compute_normalized_mutual_info(
         elif is_discrete(Y):
             mi = mutual_info_classif(X.values.reshape(-1, 1), Y, discrete_features=True)[0] / np.log(2)
         elif is_discrete(X):
+            Y = Y.astype("float32")
             mi = mutual_info_regression(X.values.reshape(-1, 1), Y, discrete_features=True)[0] / np.log(2)
         else:
+            Y = Y.astype("float32")
             mi = mutual_info_regression(X.values.reshape(-1, 1), Y, discrete_features=False)[0] / np.log(2)
     except Exception as e:
         print("X is: ")
