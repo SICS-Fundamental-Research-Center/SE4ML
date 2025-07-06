@@ -39,8 +39,8 @@ class EnricherFeatAug(EnricherBase):
 
         command = (
             f"cd {self.PROJECT_ROOT}/third_party/FeatAug &&"
-            f"python {self.dataset}.py"
-            f" -m \'lr\'" 
+            f" python exp/{self.dataset}.py"
+            f" -m \'lr\' &&" 
             f" cd -"
         )
 
