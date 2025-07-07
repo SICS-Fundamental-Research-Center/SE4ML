@@ -196,7 +196,7 @@ def get_aggregation_operators(sampled_data: pd.DataFrame,
         metadata_str = f.read()
     with open(params.meta_attr_path, "r") as f:
         meta_attrs_str = f.read()
-    data_samples_str = sampled_data[data_schema+[params.target]].to_csv(index=False)
+    data_samples_str = sampled_data[data_schema].to_csv(index=False)
     
     # Columns that are available for aggregation.
     agg_columns = data_schema
