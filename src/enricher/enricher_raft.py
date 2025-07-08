@@ -41,8 +41,8 @@ class EnricherRaft(EnricherBase):
             f"cd {self.PROJECT_ROOT}/third_party/RAFT &&"
             f"python main.py"
             f" --name {self.dataset}"
-            f" --episodes 1" 
-            f" --steps 2 &&"
+            f" --episodes 10" 
+            f" --steps 10 &&"
             f" cd -"
         )
 
