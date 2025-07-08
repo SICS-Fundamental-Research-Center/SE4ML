@@ -10,3 +10,4 @@ from .enricher_random import EnricherRandom
 from .enricher_zero import EnricherZero
 from .enricher_raft import EnricherRaft
 from .enricher_feataug import EnricherFeatAug
+from .enricher_ganblr import EnricherGANBLR
