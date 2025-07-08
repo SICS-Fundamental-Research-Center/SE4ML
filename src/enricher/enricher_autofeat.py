@@ -5,6 +5,7 @@ from sklearn.model_selection import train_test_split
 from .enricher_base import EnricherBase
 from autotda.autofeat_class import TDA
 import logging
+import pandas as pd
 
 logger = logging.getLogger(__name__)
 
@@ -13,6 +14,8 @@ class EnricherAutoFeat(EnricherBase):
     
     def __init__(self, config: str) -> None:
         super().__init__(config=config)
+
+        self.baseline = self.config.get("BASELINE")
 
         self.tda = TDA(repository_location=os.path.join(self.PROJECT_ROOT, "data", "autofeat"))
         self.base_table = self.config.get("DATASET_POOL") \
@@ -25,6 +28,15 @@ class EnricherAutoFeat(EnricherBase):
 
 
     def enrich(self) -> None:
+        
+        # Check whether the data has existed.
+        if os.path.exists(f"autofeat_cache/autofeat_{self.dataset}_{self.baseline}_{self.selection_budget}.csv"):
+            logger.info(f"Data already exists in autofeat_cache for {self.dataset}, skipping enrichment.")
+            self.data_hot_aug = pd.read_csv(f"autofeat_cache/autofeat_{self.dataset}_{self.baseline}_{self.selection_budget}_train.csv")
+            self.data_test_aug = pd.read_csv(f"autofeat_cache/autofeat_{self.dataset}_{self.baseline}_{self.selection_budget}_test.csv")
+            return
+
+
         self.tda.augment_dataset()
         num_trees = len(self.tda.trees)
 
@@ -57,12 +69,17 @@ class EnricherAutoFeat(EnricherBase):
                 # Materialize the join tree
                 # !!!!!! Modify the source code: autofeat.materialise_join_tree -> tree_functions.materialise_join_tree: Added the target column.
                 df = self.tda.materialise_join_tree(i-1)
+                df.to_csv(f"autofeat_cache/autofeat_{self.dataset}_{self.baseline}_{self.selection_budget}.csv", index=False)
 
                 new_cols = []
                 for col in df.columns:
                     spl = col.split(".csv.")
                     if len(spl) > 1:
-                        new_cols.append(spl[1])
+                        new_name = spl[1]
+                        if new_name in new_cols:
+                            logger.warning(f"Duplicate column name detected: {col}. Renaming to avoid conflict.")
+                            new_name = f"{new_name}_x"
+                        new_cols.append(new_name)
                     else:
                         new_cols.append(col)
                 df.columns = new_cols
@@ -73,6 +90,8 @@ class EnricherAutoFeat(EnricherBase):
 
                 self.data_hot_aug.reset_index(drop=True, inplace=True)
                 self.data_test_aug.reset_index(drop=True, inplace=True)
+                self.data_hot_aug.to_csv(f"autofeat_cache/autofeat_{self.dataset}_{self.baseline}_{self.selection_budget}_train.csv", index=False)
+                self.data_test_aug.to_csv(f"autofeat_cache/autofeat_{self.dataset}_{self.baseline}_{self.selection_budget}_test.csv", index=False)
 
                 break
             
