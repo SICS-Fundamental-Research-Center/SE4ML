@@ -2,6 +2,7 @@
 
 import os
 import pandas as pd
+import numpy as np
 import re
 from sklearn.model_selection import train_test_split
 from sklearn.preprocessing import KBinsDiscretizer
@@ -9,6 +10,8 @@ from autogluon.tabular import TabularPredictor
 from pathlib import Path
 import pandas as pd
 import logging
+
+from utils import common
 
 logger = logging.getLogger(__name__)
 
@@ -76,30 +79,6 @@ class EnricherBase:
     def enrich(self) -> None:
         raise NotImplementedError("The method enrich() is not implemented.")
 
-    def fillna(self, data: pd.DataFrame) -> pd.DataFrame:
-        for col in data.columns:
-            if pd.api.types.is_numeric_dtype(data[col]):
-                data[col] = data[col].replace("*", pd.NA)
-                # TODO: fillna(0)?
-                data[col] = data[col].fillna(0)
-            else:
-                data[col] = data[col].replace("*", "NA")
-                data[col] = data[col].fillna("NA")
-        return data
-
-    def encode_categorical(self, data: pd.DataFrame) -> pd.DataFrame:
-        categorical_features = list(data.select_dtypes(exclude=["number"]))
-
-        if self.target not in categorical_features:
-            categorical_features.append(self.target)
-        
-        logger.info(f"Encoding categorical features: {categorical_features}")
-        for feat in categorical_features:
-            data[feat] = data[feat].astype("category")
-            data[feat] = data[feat].cat.codes
-            data[feat] = data[feat].astype("category")
-        return data
-    
     
     def data_preprocess(self) -> None:
         def clean_column_name(name):
@@ -112,11 +91,12 @@ class EnricherBase:
         self.data = pd.read_csv(self.data_path, encoding="utf-8")
 
         self.data.columns = [clean_column_name(col) for col in self.data.columns]
-        self.data = self.fillna(self.data)
+        self.data = common.fillna(self.data)
         self.data.reset_index(drop=True, inplace=True)
 
         # Process categorical features.
-        self.data = self.encode_categorical(self.data)
+        self.data[self.target] = self.data[self.target].astype("category")
+        self.data = common.encode_categorical(self.data)
 
 
     def data_init(self) -> None:

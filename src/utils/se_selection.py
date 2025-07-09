@@ -2,13 +2,9 @@
 
 import os
 import json
-import yaml
 import pandas as pd
 import numpy as np
 from autogluon.tabular import TabularPredictor
-from sklearn.metrics import mutual_info_score
-from sklearn.feature_selection import mutual_info_classif
-from sklearn.feature_selection import mutual_info_regression
 from sklearn.ensemble import RandomForestClassifier
 from sklearn.model_selection import train_test_split
 from sklearn.compose import make_column_selector as selector
@@ -17,6 +13,7 @@ from sklearn.linear_model import LogisticRegression
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import OrdinalEncoder, StandardScaler
 from sklearn.model_selection import KFold
+from sklearn.linear_model import LassoCV
 from . import prompts, common, SEParams
 import logging
 import warnings
@@ -323,114 +320,6 @@ def feature_selection(iter_num: int,
     return (selected_feature, acc_threshold, loss_series)
 
 
-def feature_selection_lasso(iter_num: int,
-                             prev_acc: float,
-                             qualified_aug_data: pd.DataFrame,
-                             base_schema: list,
-                             suggested_candidates: list,
-                             params: SEParams) -> tuple[str, float, pd.Series]:
-
-    lasso_card = iter_num + 1
-    assert 0 < lasso_card <= params.selection_budget, f"Invalid lasso card {lasso_card}."
-
-    # Feature selecton via LASSO.
-    X = qualified_aug_data[base_schema + suggested_candidates].drop(columns=[params.target])
-    y = qualified_aug_data[params.target]
-    
-    # Encode categorical feature to numerical feature.
-    categorical_columns = X.select_dtypes(include=['object', 'category']).columns
-    preprocessor = ColumnTransformer(
-        transformers=[
-            ('cat', OrdinalEncoder(handle_unknown='use_encoded_value', unknown_value=-1), 
-            categorical_columns)
-        ],
-        remainder='passthrough'  # Leave other columns unchanged
-    )
-
-    # Construct the LR input
-    X_transformed = preprocessor.fit_transform(X)
-    y = y.to_numpy()
-
-    clf = LogisticRegression(
-        random_state=42,
-        penalty='l1',
-        solver='saga',
-        C=1.0,
-        max_iter=1024,
-    ).fit(X_transformed, y)
-
-    coefs = clf.coef_[0]  # For multiclass, this will be a 2D array
-    coef_df = pd.DataFrame({
-        'feature': X.columns,
-        'coefficient': coefs
-    })
-    coef_df.sort_values(by='coefficient', key=abs, ascending=False, inplace=True)
-
-    # Select `lasso_card` features based on the absolute value of coefficients.
-    selected_features = []
-    for f in coef_df['feature'].tolist():
-        if f in suggested_candidates:
-            selected_features.append(f)
-            if len(selected_features) >= lasso_card:
-                break
-
-
-    # Initialize the KFold.
-    kf = KFold(n_splits=params.num_folds, shuffle=True, random_state=params.random_seed)
-    projected_df = qualified_aug_data[base_schema + selected_features]
-    scores, losses = [], []
-    for fold, (train_idx, val_idx) in enumerate(kf.split(projected_df)):
-        logger.info(f"Processing fold {fold + 1}/{params.num_folds} in iteraton {iter_num}")
-
-        train_df = projected_df.iloc[train_idx]
-        val_df = projected_df.iloc[val_idx]
-
-        model_path = f"{params.sel_eval_model_name}_{iter_num}_{fold}"
-        if os.path.exists(model_path):
-            logger.info(f"Loading predictor from {model_path}")
-            predictor = TabularPredictor.load(model_path)
-        else:
-            # Remove the PK from the current training schema.
-            training_schema = train_df.columns.tolist().copy()
-            for k in params.pk:
-                if k in training_schema:
-                    training_schema.remove(k)
-
-            predictor = TabularPredictor(
-                label=params.target,
-                eval_metric=params.eval_metric,
-                path=model_path,
-                verbosity=0,
-            ).fit(
-                train_data=train_df[training_schema],
-                hyperparameters={params.ml_model_shortname: params.ml_model_config["std"]})
-        performance = predictor.evaluate(val_df)
-        scores.append(performance[params.eval_metric])
-
-        # Collect its loss.
-        predict_prob = predictor.predict_proba(data=val_df)
-        predict_prob = predict_prob.replace(0, 1e-2)
-        predict_prob["class"] = val_df[params.target]
-        predict_prob["idx"] = val_idx
-        predict_prob["loss"] = predict_prob.apply(
-            lambda row: -np.log(row[row["class"]]), axis=1
-        )
-        predict_prob["softmax_loss"] = np.exp(predict_prob["loss"]) / \
-            np.sum(np.exp(predict_prob["loss"]))
-        losses.append(predict_prob)
-
-    current_round_acc = np.mean(scores)
-    # Stack losses vertically.
-    stacked_losses = \
-        pd.concat(losses, axis=0, ignore_index=True).sort_values(by="idx", ascending=True).reset_index(drop=True)
-    assert (stacked_losses["idx"] == stacked_losses.index).all(), f"Invalid data split of cross validation."
-
-    loss_series = stacked_losses["softmax_loss"]
-
-    return selected_features, current_round_acc, loss_series
-
-
-
 def cross_validation(iter_num: int,
                      qualified_aug_data: pd.DataFrame,
                      data_schema: list,
@@ -506,43 +395,39 @@ def lasso_selection(iter_num: int,
     lasso_card = iter_num + 1
     assert 0 < lasso_card <= params.selection_budget, f"Invalid lasso card {lasso_card}."
 
-    # Feature selecton via LASSO.
-    qualified_aug_data.dropna(inplace=True)
-    assert len(qualified_aug_data) > 100
 
-    X = qualified_aug_data[base_schema + suggested_candidates].drop(columns=[params.target])
+    # Step 1: Fit a base model on base_schema
+    X_base = qualified_aug_data[base_schema].drop(columns=[params.target])
     y = qualified_aug_data[params.target]
-    
-    # Encode categorical feature to numerical feature.
-    categorical_columns = X.select_dtypes(include=['object', 'category']).columns
-    preprocessor = ColumnTransformer(
-        transformers=[
-            ('cat', OrdinalEncoder(handle_unknown='use_encoded_value', unknown_value=-1), 
-            categorical_columns)
-        ],
-        remainder='passthrough'  # Leave other columns unchanged
-    )
 
-    # Construct the LR input
-    X_transformed = preprocessor.fit_transform(X)
-    y = y.to_numpy()
-
-    clf = LogisticRegression(
+    base_model = LogisticRegression(
         random_state=42,
-        penalty='l1',
+        penalty=None,
         solver='saga',
-        C=1.0,
-        max_iter=1024,
-    ).fit(X_transformed, y)
+        max_iter=params.lasso_max_iter,
+    ).fit(X_base, y)
 
-    coefs = clf.coef_[0]  # For multiclass, this will be a 2D array
+    # Step 2: Compute residuals (difference between true y and predicted probabilities)
+    y_pred_prob = base_model.predict_proba(X_base)[:, 1]
+    residuals = y.astype(float) - y_pred_prob  
+
+    # Step 3: Fit LASSO on candidate features to explain the residuals
+    X_candidates = qualified_aug_data[suggested_candidates].copy()
+
+    clf = LassoCV(
+        cv=3,
+        random_state=42,
+        alphas=[0.001, 0.005, 0.01, 0.05, 0.1],
+        max_iter=1000,
+    ).fit(X_candidates, residuals)
+
+    coefs = clf.coef_
+
     coef_df = pd.DataFrame({
-        'feature': X.columns,
+        'feature': X_candidates.columns,
         'coefficient': coefs
-    })
-    coef_df.sort_values(by='coefficient', key=abs, ascending=False, inplace=True)
+    }).sort_values(by='coefficient', key=abs, ascending=False)
 
-    # Select `lasso_card` features based on the absolute value of coefficients.
     selected_features = []
     for f in coef_df['feature'].tolist():
         if f in suggested_candidates:
@@ -550,5 +435,5 @@ def lasso_selection(iter_num: int,
             if len(selected_features) >= lasso_card:
                 break
 
-
     return selected_features
+

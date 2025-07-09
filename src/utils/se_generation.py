@@ -2,36 +2,28 @@
 
 import os
 import json
-import yaml
 import pandas as pd
 import numpy as np
 from autogluon.tabular import TabularPredictor
 from sklearn.metrics import mutual_info_score
 from sklearn.feature_selection import mutual_info_classif
 from sklearn.feature_selection import mutual_info_regression
-from sklearn.metrics.cluster import adjusted_mutual_info_score
 from sklearn.metrics.cluster import normalized_mutual_info_score
 from scipy.stats import entropy
-from sklearn.preprocessing import LabelEncoder
-from sklearn.ensemble import RandomForestClassifier
-from sklearn.preprocessing import KBinsDiscretizer
-from sklearn.model_selection import train_test_split
-from sklearn.compose import make_column_selector as selector
-from sklearn.compose import ColumnTransformer
-from sklearn.preprocessing import OrdinalEncoder, StandardScaler
-from sklearn.model_selection import KFold
 from . import prompts, common, SEParams
 import logging
 import warnings
+
+from collections import Counter
+from math import log2
 
 warnings.filterwarnings("ignore")
 logger = logging.getLogger(__name__)
 
 
 def sample_data(hot_data: pd.DataFrame, 
-                # hot_binned_data: pd.DataFrame,
                 params: SEParams) -> pd.DataFrame:
-    logger.info("Starting data generation...")
+    logger.info("Starting data sampling...")
 
     # Integrety checks.
     assert params.target in hot_data.columns, \
@@ -126,6 +118,52 @@ def sample_data(hot_data: pd.DataFrame,
     return sampled_data
 
 
+def entropy_from_counts(counts, base=2):
+    total = sum(counts.values())
+    if total == 0:
+        return 0.0
+    log_fn = log2 if base == 2 else (lambda p: np.log(p) / np.log(base))
+    return -sum((count / total) * log_fn(count / total) for count in counts.values() if count > 0)
+
+
+def joint_entropy(arrays, base=2):
+    tuples = list(zip(*arrays))
+    counts = Counter(tuples)
+    return entropy_from_counts(counts, base)
+
+
+def conditional_entropy_difference(Y, R, B, base=2):
+    """
+    Compute ΔH = H(Y | R) - H(Y | R, B)
+    Equivalent to:
+    ΔH = H(Y, R) + H(R, B) - H(Y, R, B) - H(R)
+    """
+
+    # Flatten to 1D
+    Y = Y.flatten()
+    B = B.flatten()
+
+    if R is not None and R.shape[1] > 0:
+        # R can contain multiple attributes
+        R_cols = [R[:, i] for i in range(R.shape[1])]
+        #
+        H_YR = joint_entropy(R_cols + [Y], base)
+        H_R = joint_entropy(R_cols, base)
+        H_YRB = joint_entropy(R_cols + [B, Y], base)
+        H_RB = joint_entropy(R_cols + [B], base)
+
+        delta_H = H_YR + H_RB - H_YRB - H_R
+    else:
+        # R is empty
+        H_Y = entropy_from_counts(Counter(Y), base)
+        H_YB = joint_entropy([B, Y], base)
+        H_B = entropy_from_counts(Counter(B), base)
+
+        delta_H = H_Y + H_B - H_YB
+
+    return delta_H
+
+
 def external_feat_extraction( 
     sampled_data: pd.DataFrame, 
     params: SEParams) -> list:
@@ -145,38 +183,52 @@ def external_feat_extraction(
 
     assert len(params.base_schema) >= 1, f"invalid base schema: {params.base_schema}"
     ext_feats = list(set(sampled_data.columns.tolist()) - set(params.base_schema))
-    base_feats = list(set(params.base_schema) - set([params.target]))
+    base_feats = list(set(params.base_schema) - set([params.target]) - set(params.pk))
 
 
     extracted_features = []
+    # TODO: configurable?
+    num_shuffle = 100
+    quantile_threshold = params.quantile_threshold
         
+    target_feat_value = sampled_data[params.target].astype(int).values.reshape(-1, 1)
+    base_feat_value = np.column_stack([sampled_data[col].astype(int) for col in base_feats]).reshape(-1, 1)
+
     for ext_feat in ext_feats:
-        I_YX = adjusted_mutual_info_score(
-            sampled_data[ext_feat].replace([np.inf, -np.inf], 0).fillna(0),
-            sampled_data[params.target].values.ravel()
-        )
+        candidate_feat_value = sampled_data[ext_feat].astype(int).values.reshape(-1, 1)
 
-        for base_feat in base_feats:
-            I_YX -= adjusted_mutual_info_score(
-                sampled_data[ext_feat].replace([np.inf, -np.inf], 0).fillna(0),
-                sampled_data[base_feat].values.ravel()
-            ) / len(base_feats)
+        # Real conditional entropy difference
+        delta_H_real = conditional_entropy_difference(target_feat_value, base_feat_value, candidate_feat_value)
+        if delta_H_real <= 0:
+            print(f"[Rejected] {ext_feat}: ΔH={delta_H_real:.4f} <= 0")
+            continue
 
-        if I_YX > params.null_test_threshold:
+        # Shuffle test
+        shuffle_deltas = []
+        for _ in range(num_shuffle):
+            shuffled_candidate = np.random.permutation(candidate_feat_value.flatten()).reshape(-1, 1)
+            delta_H_shuffle = conditional_entropy_difference(target_feat_value, base_feat_value, shuffled_candidate)
+            shuffle_deltas.append(delta_H_shuffle)
+
+        threshold = np.quantile(shuffle_deltas, quantile_threshold)
+
+        keep = delta_H_real > threshold
+
+        if keep:
             extracted_features.append(ext_feat)
-            logger.info(f"Extracted feature {ext_feat} with I(Y;X|R) = {I_YX:.4f}")
+            print(f"[Accepted] {ext_feat}: ΔH={delta_H_real:.4f} > threshold={threshold:.4f}")
         else:
-            logger.info(f"Feature {ext_feat} rejected with I(Y;X|R) = {I_YX:.4f}")
-
-
+            print(f"[Rejected] {ext_feat}: ΔH={delta_H_real:.4f} <= threshold={threshold:.4f}")
+        
     # Save the extracted features.
     if not os.path.exists(params.generation_home):
         os.makedirs(params.generation_home)
     with open(params.gen_ext_feat_file, "w", encoding="utf-8") as f:
         json.dump(extracted_features, f)
 
-    return extracted_features
+    logger.critical(f"Extracted {len(extracted_features)} external features from {len(ext_feats)} candidates.")
 
+    return extracted_features
 
 
 def get_aggregation_operators(sampled_data: pd.DataFrame,
@@ -262,8 +314,7 @@ def transform(df: pd.DataFrame,
         
         try:
             # If the operator considers the target, skip it.
-            if f"df[\'{params.target}\']" in lambda_str or \
-                f"df[\"{params.target}\"]" in lambda_str:
+            if f"\'{params.target}\'" in lambda_str or f"\"{params.target}\"" in lambda_str: 
                 logger.warning(f"Skipping feature '{name}' that considers target.")
                 continue
 
@@ -278,15 +329,14 @@ def transform(df: pd.DataFrame,
                 result_df[name] = result
 
                 # Fillna
-                if pd.api.types.is_numeric_dtype(result):
-                    result_df[name].fillna(-1e9, inplace=True)
-                else:
-                    result_df[name].fillna("NA", inplace=True)
+                result_df[name] = common.series_fillna(result_df[name])
 
                 if result.dtype == "object" or result.dtype.name == "category":
                     result_df[name] = result_df[name].astype("category")
                     result_df[name] = result_df[name].cat.codes
                     result_df[name] = result_df[name].astype("category")
+                elif params.ml_model in params.enable_binning_models:
+                    result_df[name] = common.series_binning(result_df[name], params.num_bins)
 
                 new_features.append(name)
                 logger.info(f"Feature '{name}' added successfully.")
@@ -296,12 +346,15 @@ def transform(df: pd.DataFrame,
         except Exception as e:
             logger.warning(f"Failed to compute feature '{name}': {e}")
             continue
-
+    
+    logger.critical(f"Aggregated {len(new_features)} features from {len(data_schema)}.")
+    
     # Store the aggregated data.
     if not os.path.exists(params.generation_home):
         os.makedirs(params.generation_home)
     result_df.to_csv(aug_file_name, index=False)
     logger.info(f"Saved aggregated data to {aug_file_name}")
+    
     
     return result_df, new_features
 
@@ -337,7 +390,11 @@ def compute_normalized_mutual_info(
             # TODO: 1
             mi = mutual_info_score(X, Y) / np.log(2)
         elif is_discrete(Y):
-            mi = mutual_info_classif(X.values.reshape(-1, 1), Y, discrete_features=True)[0] / np.log(2)
+            num_unique = pd.Series(Y).nunique()
+            if num_unique > 0.5 * len(Y):
+                mi = mutual_info_score(X, Y) / np.log(2)
+            else:
+                mi = mutual_info_classif(X.values.reshape(-1, 1), Y, discrete_features=True)[0] / np.log(2)
         elif is_discrete(X):
             Y = Y.astype("float32")
             mi = mutual_info_regression(X.values.reshape(-1, 1), Y, discrete_features=True)[0] / np.log(2)
@@ -366,21 +423,6 @@ def compute_normalized_mutual_info(
 
     return nmi
 
-
-def compute_mi(df: pd.DataFrame,
-               feature: str,
-               target: str) -> float:
-
-    assert feature in df.columns, f"Feature {feature} not in data columns."
-    assert target in df.columns, f"Target {target} not in data columns."
-
-    # Compute the mutual information.
-    return normalized_mutual_info_score(
-        df[feature].astype("category").cat.codes,
-        df[target].astype("category").cat.codes.ravel()
-    )
-
-        
 
 def compute_cmi(df: pd.DataFrame, 
                 feature: str,
@@ -447,6 +489,9 @@ def perfilter(df: pd.DataFrame,
     top_m_avg_cmi = None
 
     mi_dict = {}
+
+    if params.target in base_features:
+        base_features.remove(params.target)
 
     while len(cand_features) > 0:
         # Compute the candidate with the highest CMI with the target.

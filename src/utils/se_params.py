@@ -1,7 +1,6 @@
 #!/usr/bin/env python3
 
 import os
-import yaml
 from pathlib import Path
 
 
@@ -48,6 +47,17 @@ class SEParams:
                    .get("PK")]
         if self.pk[0] == "None":
             self.pk = []
+        self.quantile_threshold = self.config.get("DATASET_POOL") \
+                                             .get(self.dataset_name) \
+                                             .get("QUANTILE_THRESHOLD")
+        
+        self.lasso_max_iter = self.config.get("DATASET_POOL") \
+                                         .get(self.dataset_name) \
+                                         .get("LASSO_MAX_ITER")
+
+        self.max_llm_sample = self.config.get("DATASET_POOL") \
+                                         .get(self.dataset_name) \
+                                         .get("MAX_LLM_SAMPLE")
 
         # LLM parameters.
         self.llm_model = self.config.get("LLM_MODEL")
@@ -76,6 +86,7 @@ class SEParams:
             self.ml_model_config = {}
 
         self.max_sample_size = self.config.get("MAX_SAMPLE_SIZE")
+        self.enable_binning_models = self.config.get("ENABLE_BINNING_MODELS")
 
         # Generation parameters.
         self.generation_home = os.path.join(self.data_home, "generation")

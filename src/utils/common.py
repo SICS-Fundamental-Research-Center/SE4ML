@@ -1,6 +1,16 @@
 #!/usr/bin/env python3
 
 import openai
+import pandas as pd
+import numpy as np
+from sklearn.preprocessing import KBinsDiscretizer
+from sklearn.preprocessing import StandardScaler
+import logging
+import warnings
+from . import SEParams
+
+warnings.filterwarnings("ignore")
+logger = logging.getLogger(__name__)
 
 
 def chat(prompt: str, 
@@ -19,3 +29,75 @@ def chat(prompt: str,
         response_format=response_format
     )
 
+
+def series_fillna(series: pd.Series) -> pd.Series:
+    if pd.api.types.is_numeric_dtype(series):
+        series = series.replace("*", 0)
+        series = series.replace([np.inf, -np.inf], 0)
+        series = series.fillna(0)
+    else:
+        series = series.replace("*", "NA")
+        series = series.fillna("NA")
+    return series
+
+
+def fillna(data: pd.DataFrame) -> pd.DataFrame:
+    for col in data.columns:
+        data[col] = series_fillna(data[col])
+    return data
+
+
+def encode_categorical(data: pd.DataFrame) -> pd.DataFrame:
+    categorical_features = list(data.select_dtypes(exclude=["number"]))
+    for feat in categorical_features:
+        data[feat] = data[feat].astype("category")
+        data[feat] = data[feat].cat.codes
+        data[feat] = data[feat].astype("category")
+    return data
+
+
+def series_binning(series: pd.Series, num_bins: int) -> pd.Series:
+    unique_vals = series.nunique()
+    skew = series.skew()
+
+    if unique_vals <= num_bins:
+        logger.info(f"Skipping binning due to low unique value count ({unique_vals}).")
+        return series
+
+    if abs(skew) < 0.5:
+        bin_count = int(num_bins * 0.5)
+    elif abs(skew) < 1.5:
+        bin_count = int(num_bins * 0.7)
+    else:
+        bin_count = num_bins
+
+    try:
+        discretizer = KBinsDiscretizer(n_bins=bin_count, encode='ordinal', strategy='quantile')
+        series = pd.Series(discretizer.fit_transform(series.values.reshape(-1, 1)).flatten()).astype("category")
+        logger.info(f"Binned feature. updated in-place (bins={bin_count}, skew={skew:.2f})")
+    except Exception as e:
+        logger.warning(f"Binning failed for feature: {e}")
+        raise e
+    return series
+
+
+def binning(data: pd.DataFrame,
+            params: SEParams) -> pd.DataFrame:
+
+    numeric_features = list(data.select_dtypes(include=["number"]))
+    if params.target in numeric_features:
+        numeric_features.remove(params.target)
+    for k in params.pk:
+        if k in numeric_features:
+            numeric_features.remove(k)
+
+    if numeric_features:
+        # Standardization
+        scaler = StandardScaler()
+        data[numeric_features] = scaler.fit_transform(data[numeric_features])
+
+        # Adaptive binning based on unique values and skewness
+        for col in numeric_features:
+            data[col] = series_binning(data[col], params.num_bins)
+    
+    return data
