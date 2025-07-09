@@ -76,9 +76,32 @@ class EnricherBase:
     def enrich(self) -> None:
         raise NotImplementedError("The method enrich() is not implemented.")
 
-    
-    def data_init(self) -> None:
+    def fillna(self, data: pd.DataFrame) -> pd.DataFrame:
+        for col in data.columns:
+            if pd.api.types.is_numeric_dtype(data[col]):
+                data[col] = data[col].replace("*", pd.NA)
+                # TODO: fillna(0)?
+                data[col] = data[col].fillna(0)
+            else:
+                data[col] = data[col].replace("*", "NA")
+                data[col] = data[col].fillna("NA")
+        return data
 
+    def encode_categorical(self, data: pd.DataFrame) -> pd.DataFrame:
+        categorical_features = list(data.select_dtypes(exclude=["number"]))
+
+        if self.target not in categorical_features:
+            categorical_features.append(self.target)
+        
+        logger.info(f"Encoding categorical features: {categorical_features}")
+        for feat in categorical_features:
+            data[feat] = data[feat].astype("category")
+            data[feat] = data[feat].cat.codes
+            data[feat] = data[feat].astype("category")
+        return data
+    
+    
+    def data_preprocess(self) -> None:
         def clean_column_name(name):
             name = name.strip()
             name = re.sub(r"[ /\\\"\'%:(),-]", "_", name)
@@ -89,26 +112,15 @@ class EnricherBase:
         self.data = pd.read_csv(self.data_path, encoding="utf-8")
 
         self.data.columns = [clean_column_name(col) for col in self.data.columns]
-        for col in self.data.columns:
-            if pd.api.types.is_numeric_dtype(self.data[col]):
-                self.data[col] = self.data[col].replace("*", pd.NA)
-                self.data[col] = self.data[col].fillna(-1e9)
-            else:
-                self.data[col] = self.data[col].replace("*", "NA")
-                self.data[col] = self.data[col].fillna("NA")
+        self.data = self.fillna(self.data)
         self.data.reset_index(drop=True, inplace=True)
 
-        # self.data.dropna(inplace=True)
-        # self.data.fillna(0, inplace=True)
-        # self.data.reset_index(drop=True, inplace=True)
-
         # Process categorical features.
-        categorical_features = list(self.data.select_dtypes(exclude=["number"]))
-        logger.info(f"Encoding categorical features: {categorical_features}")
-        for feat in categorical_features:
-            self.data[feat] = self.data[feat].astype("category")
-            self.data[feat] = self.data[feat].cat.codes
-            self.data[feat] = self.data[feat].astype("category")
+        self.data = self.encode_categorical(self.data)
+
+
+    def data_init(self) -> None:
+        self.data_preprocess()
 
         # Split the data.
         self.data_hot, self.data_test = train_test_split(
