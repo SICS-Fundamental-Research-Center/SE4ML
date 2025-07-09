@@ -15,6 +15,7 @@ from enricher import (
     EnricherRaft,
     EnricherFeatAug,
     EnricherGANBLR,
+    EnricherMTR,
 )
 
 
@@ -65,6 +66,7 @@ def eval_enrich(config_path: str,
         "raft": EnricherRaft,
         "feataug": EnricherFeatAug,
         "ganblr": EnricherGANBLR,
+        "mtr": EnricherMTR,
     }
 
     for exp_item, exp_enums in config_enums.items():

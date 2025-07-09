@@ -11,3 +11,4 @@ from .enricher_zero import EnricherZero
 from .enricher_raft import EnricherRaft
 from .enricher_feataug import EnricherFeatAug
 from .enricher_ganblr import EnricherGANBLR
+from .enricher_mtr import EnricherMTR
