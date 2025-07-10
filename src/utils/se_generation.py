@@ -302,6 +302,7 @@ def transform(df: pd.DataFrame,
 
     result_df = df[data_schema].copy()
     new_features = []
+    num_features = []
 
     # Transform for each feature spec.
     for spec in feature_specs:
@@ -335,6 +336,8 @@ def transform(df: pd.DataFrame,
                     result_df[name] = result_df[name].astype("category")
                     result_df[name] = result_df[name].cat.codes
                     result_df[name] = result_df[name].astype("category")
+                elif params.ml_model in params.enable_binning_models:
+                    num_features.append(name)
 
                 new_features.append(name)
                 logger.info(f"Feature '{name}' added successfully.")
@@ -346,7 +349,7 @@ def transform(df: pd.DataFrame,
             continue
     
     if params.ml_model in params.enable_binning_models:
-        result_df = common.binning(result_df, params)
+        result_df[num_features] = common.binning(result_df[num_features], params)
     
     logger.critical(f"Aggregated {len(new_features)} features from {len(data_schema)}.")
     

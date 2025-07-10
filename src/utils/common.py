@@ -78,11 +78,6 @@ def binning(data: pd.DataFrame,
 
             if unique_vals <= params.num_bins:
                 logger.info(f"Skipping binning for '{col}' due to low unique value count ({unique_vals}).")
-
-                data[col] = data[col].astype("category")
-                data[col] = data[col].cat.codes
-                data[col] = data[col].astype("category")
-
                 continue
 
             if abs(skew) < 0.5:
