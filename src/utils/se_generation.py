@@ -303,7 +303,6 @@ def transform(df: pd.DataFrame,
 
     result_df = df[data_schema].copy()
     new_features = []
-    num_features = []
 
     # Transform for each feature spec.
     for spec in feature_specs:
@@ -330,15 +329,6 @@ def transform(df: pd.DataFrame,
             if isinstance(result, pd.Series):
                 result_df[name] = result
 
-                # Fillna
-                result_df[name] = common.series_fillna(result_df[name])
-
-                if result.dtype == "object" or result.dtype.name == "category":
-                    result_df[name] = result_df[name].astype("category")
-                    result_df[name] = result_df[name].cat.codes
-                    result_df[name] = result_df[name].astype("category")
-                elif params.ml_model in params.enable_binning_models:
-                    num_features.append(name)
 
                 new_features.append(name)
                 logger.info(f"Feature '{name}' added successfully.")
@@ -349,10 +339,11 @@ def transform(df: pd.DataFrame,
             logger.warning(f"Failed to compute feature '{name}': {e}")
             continue
     
-    if params.ml_model in params.enable_binning_models:
-        result_df[num_features] = common.binning(result_df[num_features], params)
-    
     logger.critical(f"Aggregated {len(new_features)} features from {len(data_schema)}.")
+
+    result_df[new_features] = common.fillna(result_df[new_features])
+    result_df[new_features] = common.binning(result_df[new_features], params)
+    result_df[new_features] = common.encode_categorical(result_df[new_features])
     
     # Store the aggregated data.
     if not os.path.exists(params.generation_home):
@@ -401,10 +392,8 @@ def compute_normalized_mutual_info(
             else:
                 mi = mutual_info_classif(X.values.reshape(-1, 1), Y, discrete_features=True)[0] / np.log(2)
         elif is_discrete(X):
-            Y = Y.astype("float32")
             mi = mutual_info_regression(X.values.reshape(-1, 1), Y, discrete_features=True)[0] / np.log(2)
         else:
-            Y = Y.astype("float32")
             mi = mutual_info_regression(X.values.reshape(-1, 1), Y, discrete_features=False)[0] / np.log(2)
     except Exception as e:
         print("X is: ")

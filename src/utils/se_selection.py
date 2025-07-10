@@ -95,8 +95,14 @@ def suggest_by_random_forest(iter_num: int,
             return json.load(f)[:params.rf_suggestion_budget]
 
     assert params.target in data_sample.columns, f"Target {params.target} not in data columns."
-    assert len(candidate_feats) >= params.rf_suggestion_budget, \
-        f"Number of candidate features {len(candidate_feats)} should be greater than random forest budget {params.rf_suggestion_budget}."
+    # assert len(candidate_feats) >= params.rf_suggestion_budget, \
+    #     f"Number of candidate features {len(candidate_feats)} should be greater than random forest budget {params.rf_suggestion_budget}."
+    if len(candidate_feats) < params.rf_suggestion_budget:
+        logger.warning(f"Number of candidate features {len(candidate_feats)} is less than random forest budget {params.rf_suggestion_budget}. "
+                       "This may lead to suboptimal feature selection.")
+        return candidate_feats
+
+    
     for feat in candidate_feats:
         assert feat in data_sample.columns, f"Candidate feature {feat} not in data columns."
     

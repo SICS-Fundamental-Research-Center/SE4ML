@@ -16,6 +16,12 @@ from enricher import (
     EnricherFeatAug,
     EnricherGANBLR,
     EnricherMTR,
+    EnricherSEwoAggregation,
+    EnricherSEwoExtraction,
+    EnricherSEwoLLMSuggestion,
+    EnricherSEwoRFSuggestion,
+    EnricherSEwoSampleGen,
+    EnricherSEwoSampleSel,
 )
 
 
@@ -67,6 +73,12 @@ def eval_enrich(config_path: str,
         "feataug": EnricherFeatAug,
         "ganblr": EnricherGANBLR,
         "mtr": EnricherMTR,
+        "se_wo_agg": EnricherSEwoAggregation,
+        "se_wo_ext": EnricherSEwoExtraction,
+        "se_wo_llm": EnricherSEwoLLMSuggestion,
+        "se_wo_rf": EnricherSEwoRFSuggestion,
+        "se_wo_sample_gen": EnricherSEwoSampleGen,
+        "se_wo_sample_sel": EnricherSEwoSampleSel,
     }
 
     for exp_item, exp_enums in config_enums.items():

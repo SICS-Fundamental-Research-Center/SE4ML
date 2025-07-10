@@ -62,6 +62,8 @@ def generation(hot_data: pd.DataFrame,
             params=params
         )
         cand_features.extend(external_feature_list)
+        qualified_aug_data_hot = hot_data.copy()[base_schema+cand_features]
+        qualified_aug_data_test = test_data.copy()[base_schema+cand_features]
 
     if params.enable_aggregation:
         # 3. Feature aggregation.

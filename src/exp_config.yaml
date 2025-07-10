@@ -3,11 +3,37 @@ EXP_QUEUE:
   # - fig_g_vary_k
   # - fig_e_vary_m_baseline
   # - fig_a_b_vary_data_baseline
-  - fig_c_d_vary_model_baseline
+  # - fig_c_d_vary_model_baseline
+  - ablation_study
 
 
 
 EXP_POOL:
+  ablation_study:
+    DATASET:
+      - school
+      # - bioresponse
+      # - eyemove
+      # - jannis
+      # - miniboone
+    BASELINE:
+      # - se
+      # - se_wo_agg
+      # - se_wo_ext
+      # - se_wo_llm
+      # - se_wo_rf
+      - se_wo_sample_gen
+      # - se_wo_sample_sel
+    ML_MODEL:
+      - LinearModel
+    SELECTION_BUDGET:
+      - 5
+    RANDOM_FOREST_SUGGESTION_BUDGET:
+      - 10
+    LLM_SUGGESTION_BUDGET:
+      - 10
+    ENABLE_HPO:
+      - True
   fig_a_b_vary_data_baseline:
     DATASET:
       # - school
@@ -41,12 +67,12 @@ EXP_POOL:
       # - random
       # - openfe
     ML_MODEL:
-      - LinearModel
-      - XGBoost
-      - RandomForest
-      - LightGBM
+      # - LinearModel
+      # - XGBoost
+      # - RandomForest
+      # - LightGBM
       - NeuralNetTorch
-      - FTTransformer
+      # - FTTransformer
     SELECTION_BUDGET:
       - 5
     RANDOM_FOREST_SUGGESTION_BUDGET:
