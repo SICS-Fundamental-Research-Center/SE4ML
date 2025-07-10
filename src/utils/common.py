@@ -56,31 +56,6 @@ def encode_categorical(data: pd.DataFrame) -> pd.DataFrame:
     return data
 
 
-def series_binning(series: pd.Series, num_bins: int) -> pd.Series:
-    unique_vals = series.nunique()
-    skew = series.skew()
-
-    if unique_vals <= num_bins:
-        logger.info(f"Skipping binning due to low unique value count ({unique_vals}).")
-        return series
-
-    if abs(skew) < 0.5:
-        bin_count = int(num_bins * 0.5)
-    elif abs(skew) < 1.5:
-        bin_count = int(num_bins * 0.7)
-    else:
-        bin_count = num_bins
-
-    try:
-        discretizer = KBinsDiscretizer(n_bins=bin_count, encode='ordinal', strategy='quantile')
-        series = pd.Series(discretizer.fit_transform(series.values.reshape(-1, 1)).flatten()).astype("category")
-        logger.info(f"Binned feature. updated in-place (bins={bin_count}, skew={skew:.2f})")
-    except Exception as e:
-        logger.warning(f"Binning failed for feature: {e}")
-        raise e
-    return series
-
-
 def binning(data: pd.DataFrame,
             params: SEParams) -> pd.DataFrame:
 
@@ -98,6 +73,32 @@ def binning(data: pd.DataFrame,
 
         # Adaptive binning based on unique values and skewness
         for col in numeric_features:
-            data[col] = series_binning(data[col], params.num_bins)
+            unique_vals = data[col].nunique()
+            skew = data[col].skew()
+
+            if unique_vals <= params.num_bins:
+                logger.info(f"Skipping binning for '{col}' due to low unique value count ({unique_vals}).")
+
+                data[col] = data[col].astype("category")
+                data[col] = data[col].cat.codes
+                data[col] = data[col].astype("category")
+
+                continue
+
+            if abs(skew) < 0.5:
+                bin_count = int(params.num_bins * 0.5)
+            elif abs(skew) < 1.5:
+                bin_count = int(params.num_bins * 0.7)
+            else:
+                bin_count = params.num_bins
+
+            try:
+                discretizer = KBinsDiscretizer(n_bins=bin_count, encode='ordinal', strategy='quantile')
+                binned = discretizer.fit_transform(data[[col]]).astype(int).flatten()
+                data[col] = binned
+                logger.info(f"Binned feature '{col}' updated in-place (bins={bin_count}, skew={skew:.2f})")
+            except Exception as e:
+                logger.warning(f"Binning failed for feature '{col}': {e}")
+                raise e
     
     return data

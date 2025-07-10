@@ -273,6 +273,9 @@ ENABLE_BINNING_MODELS:
   - LinearModel
   - NeuralNetTorch
   - FTTransformer
+  - LightGBM
+  - XGBoost
+  - RandomForest
 
 
 MAX_SAMPLE_SIZE: 500

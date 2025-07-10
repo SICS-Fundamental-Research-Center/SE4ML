@@ -335,8 +335,6 @@ def transform(df: pd.DataFrame,
                     result_df[name] = result_df[name].astype("category")
                     result_df[name] = result_df[name].cat.codes
                     result_df[name] = result_df[name].astype("category")
-                elif params.ml_model in params.enable_binning_models:
-                    result_df[name] = common.series_binning(result_df[name], params.num_bins)
 
                 new_features.append(name)
                 logger.info(f"Feature '{name}' added successfully.")
@@ -346,6 +344,9 @@ def transform(df: pd.DataFrame,
         except Exception as e:
             logger.warning(f"Failed to compute feature '{name}': {e}")
             continue
+    
+    if params.ml_model in params.enable_binning_models:
+        result_df = common.binning(result_df, params)
     
     logger.critical(f"Aggregated {len(new_features)} features from {len(data_schema)}.")
     
