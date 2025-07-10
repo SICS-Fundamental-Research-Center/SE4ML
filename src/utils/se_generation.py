@@ -39,13 +39,14 @@ def sample_data(hot_data: pd.DataFrame,
 
     # Project the hot data to the base schema.
     hot_data_proj = hot_data[params.base_schema].copy()
-    if len(hot_data_proj.columns) <= 1:  
+    if len(hot_data_proj.columns) <= 1 or not params.enable_error_based_sampling_generation:  
         # The case when the base schema contains only the target column.
-        logger.info("Base schema contains only the target column. Random sampling will be performed.")
-        hot_data_sample = hot_data.sample(frac=0.1, random_state=params.random_seed)
-        # Clip the sampled data to fit the max sample size.
-        if len(hot_data_sample) > params.max_sample_size:
-            hot_data_sample = hot_data_sample.sample(n=params.max_sample_size, random_state=params.random_seed)
+        logger.info("Random sampling will be performed.")
+        hot_data_sample = None
+        if len(hot_data) > params.max_sample_size:
+            hot_data_sample = hot_data.sample(n=params.max_sample_size, random_state=params.random_seed)
+        else:
+            hot_data_sample = hot_data.copy() 
         hot_data_sample.reset_index(drop=True, inplace=True)
 
         if not os.path.exists(params.generation_home):

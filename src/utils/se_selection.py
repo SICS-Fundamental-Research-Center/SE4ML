@@ -6,6 +6,7 @@ import pandas as pd
 import numpy as np
 from autogluon.tabular import TabularPredictor
 from sklearn.ensemble import RandomForestClassifier
+from sklearn.ensemble import RandomForestRegressor
 from sklearn.model_selection import train_test_split
 from sklearn.compose import make_column_selector as selector
 from sklearn.compose import ColumnTransformer
@@ -219,24 +220,31 @@ def feature_suggestion(iter_num: int,
                        data_sample: pd.DataFrame,
                        candidate_feats: list,
                        params: SEParams) -> list:
-    rf_suggested_features = suggest_by_random_forest(
-        iter_num=iter_num,
-        data_sample=data_sample,
-        candidate_feats=candidate_feats,
-        params=params
-    )
-    logger.info(f"Iteration {iter_num}: RF suggested features: {rf_suggested_features}")
+    assert params.enable_rf_suggestion or params.enable_llm_suggestion, \
+        "At least one of RF or LLM suggestion should be enabled."
+    
+    rf_suggested_features = []
+    llm_suggested_features = []
 
-    llm_suggested_features = suggest_by_llm(
-        iter_num=iter_num,
-        accs=accs,
-        atts=atts,
-        data_sample=data_sample,
-        candidate_feats=candidate_feats,
-        params=params
-    )
+    if params.enable_rf_suggestion:
+        rf_suggested_features = suggest_by_random_forest(
+            iter_num=iter_num,
+            data_sample=data_sample,
+            candidate_feats=candidate_feats,
+            params=params
+        )
+        logger.info(f"Iteration {iter_num}: RF suggested features: {rf_suggested_features}")
 
-    logger.info(f"Iteration {iter_num}: LLM suggested features: {llm_suggested_features}")
+    if params.enable_llm_suggestion:
+        llm_suggested_features = suggest_by_llm(
+            iter_num=iter_num,
+            accs=accs,
+            atts=atts,
+            data_sample=data_sample,
+            candidate_feats=candidate_feats,
+            params=params
+        )
+        logger.info(f"Iteration {iter_num}: LLM suggested features: {llm_suggested_features}")
 
     return list(set(rf_suggested_features).union(set(llm_suggested_features)))
 
@@ -414,14 +422,25 @@ def lasso_selection(iter_num: int,
     # Step 3: Fit LASSO on candidate features to explain the residuals
     X_candidates = qualified_aug_data[suggested_candidates].copy()
 
-    clf = LassoCV(
-        cv=3,
-        random_state=42,
-        alphas=[0.001, 0.005, 0.01, 0.05, 0.1],
-        max_iter=1000,
-    ).fit(X_candidates, residuals)
+    coefs = None
+    if params.ml_model in ["LinearModel", "NeuralNetTorch", "FTTransformer"
+                           , "XGBoost", "LightGBM", "RandomForest"]:
+        clf = LassoCV(
+            cv=3,
+            random_state=42,
+            alphas=[0.001, 0.005, 0.01, 0.05, 0.1],
+            max_iter=1000,
+        ).fit(X_candidates, residuals)
+        coefs = clf.coef_
+    else:
+        rf = RandomForestRegressor(
+            n_estimators=100,
+            random_state=42,
+            max_depth=5,
+            n_jobs=-1
+        ).fit(X_candidates, residuals)
 
-    coefs = clf.coef_
+        coefs = rf.feature_importances_
 
     coef_df = pd.DataFrame({
         'feature': X_candidates.columns,

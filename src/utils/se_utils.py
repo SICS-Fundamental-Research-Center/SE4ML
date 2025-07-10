@@ -52,32 +52,37 @@ def generation(hot_data: pd.DataFrame,
         params=params
     )
 
+    assert params.enable_aggregation or params.enable_extraction, \
+        "At least one of feature extraction or aggregation should be enabled."
+
     # 2. External feature extraction.
-    external_feature_list = se_generation.external_feat_extraction(
-        sampled_data=sampled_set,
-        params=params
-    )
-    cand_features.extend(external_feature_list)
+    if params.enable_extraction:
+        external_feature_list = se_generation.external_feat_extraction(
+            sampled_data=sampled_set,
+            params=params
+        )
+        cand_features.extend(external_feature_list)
 
-    # 3. Feature aggregation.
-    agg_ops = se_generation.get_aggregation_operators(
-        sampled_data=sampled_set[:params.max_llm_sample], 
-        data_schema=base_schema + cand_features,
-        params=params
-    )
+    if params.enable_aggregation:
+        # 3. Feature aggregation.
+        agg_ops = se_generation.get_aggregation_operators(
+            sampled_data=sampled_set[:params.max_llm_sample], 
+            data_schema=base_schema + cand_features,
+            params=params
+        )
 
-    # 4. Data population.
-    all_df = pd.concat([hot_data, test_data], axis=0, ignore_index=True)
-    qualified_aug_data_all, agg_feats_all = se_generation.transform(
-        df=all_df, 
-        data_schema=base_schema + cand_features,
-        feature_specs=agg_ops,
-        tag="all",
-        params=params
-    )
-    qualified_aug_data_hot = qualified_aug_data_all.iloc[:len(hot_data)].reset_index(drop=True)
-    qualified_aug_data_test = qualified_aug_data_all.iloc[len(hot_data):].reset_index(drop=True)
-    cand_features.extend(agg_feats_all)
+        # 4. Data population.
+        all_df = pd.concat([hot_data, test_data], axis=0, ignore_index=True)
+        qualified_aug_data_all, agg_feats_all = se_generation.transform(
+            df=all_df, 
+            data_schema=base_schema + cand_features,
+            feature_specs=agg_ops,
+            tag="all",
+            params=params
+        )
+        qualified_aug_data_hot = qualified_aug_data_all.iloc[:len(hot_data)].reset_index(drop=True)
+        qualified_aug_data_test = qualified_aug_data_all.iloc[len(hot_data):].reset_index(drop=True)
+        cand_features.extend(agg_feats_all)
 
     # 5. Feature prefiltering.
     base_features = base_schema.copy()
@@ -208,12 +213,21 @@ def selection(qualified_aug_data_hot: pd.DataFrame,
             )
 
         # 2. Data sampling.
-        sampled_set = se_selection.sample_data(
-            hot_data=qualified_aug_data_hot,
-            loss_table=loss_table,
-            iter_num=iter_num,
-            params=params
-        )
+        sampled_set = None
+        if params.enable_error_based_sampling_selection:
+            sampled_set = se_selection.sample_data(
+                hot_data=qualified_aug_data_hot,
+                loss_table=loss_table,
+                iter_num=iter_num,
+                params=params
+            )
+        else:
+            sampled_set = se_selection.sample_data(
+                hot_data=qualified_aug_data_hot,
+                loss_table=None,
+                iter_num=iter_num,
+                params=params
+            )
 
 
         # 3. Feature suggestion.

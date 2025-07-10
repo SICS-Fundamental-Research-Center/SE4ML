@@ -16,6 +16,14 @@ class SEParams:
         self.PROJECT_ROOT = Path(__file__).resolve().parent.parent.parent
         self.random_seed = self.config.get("RANDOM_SEED")
         self.enable_hpo = self.config.get("ENABLE_HPO")
+
+        # Ablation parameters.
+        self.enable_error_based_sampling_generation = self.config.get("ENABLE_ERROR_BASED_SAMPLING_GENERATION")
+        self.enable_error_based_sampling_selection = self.config.get("ENABLE_ERROR_BASED_SAMPLING_SELECTION")
+        self.enable_llm_suggestion = self.config.get("ENABLE_LLM_SUGGESTION")
+        self.enable_rf_suggestion = self.config.get("ENABLE_RF_SUGGESTION")
+        self.enable_extraction = self.config.get("ENABLE_EXTRACTION")
+        self.enable_aggregation = self.config.get("ENABLE_AGGREGATION")
         
         # Dataset parameters.
         self.dataset_name = self.config.get("DATASET")
@@ -112,7 +120,16 @@ class SEParams:
             f"{self.gen_sampling_temperature}_{self.prefiltering_epsilon}_"
             f"{self.aggregation_lower_bar}_{self.selection_budget}_"
             f"{self.rf_suggestion_budget}_{self.llm_suggestion_budget}_"
-            f"{self.max_sample_size}_{self.random_seed}"
+            f"{self.max_sample_size}_{self.random_seed}_"
+            f"{self.enable_error_based_sampling_generation}_"
+            f"{self.enable_error_based_sampling_selection}_"
+            f"{self.enable_llm_suggestion}_"
+            f"{self.enable_rf_suggestion}_"
+            f"{self.enable_extraction}_"
+            f"{self.enable_aggregation}_"
+            f"{self.quantile_threshold}_"
+            f"{self.lasso_max_iter}_"
+            f"{self.max_llm_sample}"
         )
 
 
