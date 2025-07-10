@@ -388,7 +388,9 @@ def compute_normalized_mutual_info(
         elif is_discrete(Y):
             num_unique = pd.Series(Y).nunique()
             if num_unique > 0.5 * len(Y):
-                mi = mutual_info_score(X, Y) / np.log(2)
+                # TODO
+                # mi = mutual_info_score(X, Y) / np.log(2)
+                return -10000
             else:
                 mi = mutual_info_classif(X.values.reshape(-1, 1), Y, discrete_features=True)[0] / np.log(2)
         elif is_discrete(X):
@@ -441,6 +443,9 @@ def compute_cmi(df: pd.DataFrame,
         mi_dict[(feature, target)] = cmi
     else:
         cmi = ref_dict[(feature, target)]
+    
+    if cmi < -100:
+        return cmi, mi_dict
 
     bias = 0
     for c in cond:
