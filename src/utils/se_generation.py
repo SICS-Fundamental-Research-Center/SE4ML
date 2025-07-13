@@ -270,21 +270,25 @@ def get_aggregation_operators(sampled_data: pd.DataFrame,
     )
 
     # Call the LLM for attribute aggregation.
+    model_name = params.llm_model if params.llm_path == "None" else params.llm_path
     resp = common.chat(prompt=agg_prompt, 
-                       model=params.llm_model, 
+                       model=model_name, 
                        api_key=params.llm_api_key, 
                        model_base_url=params.llm_base_url,
                        seed=params.random_seed,
-                       response_format={"type": "json_object"})
+                       response_class="agg_ops")
+                       
     resp_content = resp.choices[0].message.content
+
+    agg_ops = common.extract_json_list(resp_content)
 
     # Write the aggregation operations to a file.
     if not os.path.exists(params.generation_home):
         os.makedirs(params.generation_home)
     with open(params.gen_agg_ops_file, "w", encoding="utf-8") as f:
-        f.write(resp_content)
+        json.dump(agg_ops, f, indent=4)
 
-    return json.loads(resp_content)
+    return agg_ops
 
 
 def transform(df: pd.DataFrame, 
@@ -340,6 +344,9 @@ def transform(df: pd.DataFrame,
             continue
     
     logger.critical(f"Aggregated {len(new_features)} features from {len(data_schema)}.")
+
+    if len(new_features) == 0:
+        return result_df, new_features
 
     result_df[new_features] = common.fillna(result_df[new_features])
     result_df[new_features] = common.binning(result_df[new_features], params)

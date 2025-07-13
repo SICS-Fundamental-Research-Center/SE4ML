@@ -168,6 +168,23 @@ LLM_MODEL_POOL:
   Qwen3-235B-A22B:
     API_KEY_ENVIR: BLSC_API_KEY
     BASE_URL: https://llmapi.blsc.cn/v1/
+    MODEL_PATH: NONE
+  Qwen3-32B:
+    API_KEY_ENVIR: BLSC_API_KEY
+    BASE_URL: https://llmapi.blsc.cn/v1/
+    MODEL_PATH: NONE
+  o4-mini:
+    API_KEY_ENVIR: AIHUBMIX_API_KEY
+    BASE_URL: "https://aihubmix.com/v1"
+    MODEL_PATH: NONE
+  llama3-8b-instruct:
+    API_KEY_ENVIR: EMPTY
+    BASE_URL: "http://192.168.51.10:8000/v1"
+    MODEL_PATH: /public/llama3-8b-instruct/
+  qwen-2-1.5B:
+    API_KEY_ENVIR: EMPTY
+    BASE_URL: "http://192.168.51.10:8000/v1"
+    MODEL_PATH: /public/qwen-2-1.5B/
 
 
 # TRAINING PARAMETERS

@@ -237,7 +237,7 @@ def selection(qualified_aug_data_hot: pd.DataFrame,
             iter_num=iter_num,
             accs=accs,
             atts=selected_feats,
-            data_sample=sampled_set[:params.max_llm_sample],
+            data_sample=sampled_set,
             candidate_feats=selection_pool,
             params=params
         )

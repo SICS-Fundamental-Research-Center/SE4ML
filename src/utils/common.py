@@ -1,10 +1,14 @@
 #!/usr/bin/env python3
 
 import openai
+from typing import List
+from pydantic import BaseModel, Field
 import pandas as pd
 import numpy as np
 from sklearn.preprocessing import KBinsDiscretizer
 from sklearn.preprocessing import StandardScaler
+import re
+import json
 import logging
 import warnings
 from . import SEParams
@@ -13,21 +17,89 @@ warnings.filterwarnings("ignore")
 logger = logging.getLogger(__name__)
 
 
+class AggregationOperator(BaseModel):
+    name: str
+    lambda_: str = Field(..., alias="lambda")
+
+"""
+The following classes are compatible with pydantic 1.X.
+"""
+class AggregationResponse(BaseModel):
+    __root__: List[AggregationOperator]
+
+class LLMSuggestionResponse(BaseModel):
+    __root__: List[str]
+
+
+"""
+The following two classes are compatible with pydantic 2.X.
+"""
+# from pydantic import RootModel
+# class AggregationResponse(RootModel[List[AggregationOperator]]):
+#     pass
+# class LLMSuggestionResponse(RootModel[List[str]]):
+#     pass
+
+
+def extract_json_list(text: str):
+    try:
+        return json.loads(text)
+    except json.JSONDecodeError:
+        match = re.search(r"\[.*\]", text, re.DOTALL)
+        if match:
+            json_str = match.group(0)
+            try:
+                return json.loads(json_str)
+            except json.JSONDecodeError:
+                pass
+    raise ValueError("No valid JSON array found in the response.")
+
+
 def chat(prompt: str, 
          model: str, 
          api_key: str, 
          model_base_url: str, 
          seed: int,
-         response_format: object={"type": "text"}) -> str:
+         response_class: str="default") -> str:
+
+    print(f"Using model: {model}")
+    response_format = {"type": "text"}
+    if model in ["Qwen3-32B", "Qwen3-235B-A22B"]:
+        if response_class == "agg_ops":
+            response_format = {"type": "json_object"}
+        elif response_class == "llm_suggestion":
+            response_format = {"type": "json_object"}
+        else:
+            raise ValueError(f"Unsupported response class: {response_class}")
+
+    elif model in ["o4-mini", "/public/llama3-8b-instruct/", "/public/qwen-2-1.5B/"]:
+        if response_class == "agg_ops":
+            response_format = AggregationResponse
+        elif response_class == "llm_suggestion":
+            response_format = LLMSuggestionResponse
+        else:
+            raise ValueError(f"Unsupported response class: {response_class}")
+
+
+
     client = openai.OpenAI(api_key=api_key, base_url=model_base_url)
-    return client.chat.completions.create(
-        model=model,
-        messages=[{"role": "user", "content": prompt}],
-        extra_body={"enable_thinking": False},
-        stream=False,
-        seed=seed,
-        response_format=response_format
-    )
+
+    if type(response_format) is dict:
+        return client.chat.completions.create(
+            model=model,
+            messages=[{"role": "user", "content": prompt}],
+            seed=seed,
+            response_format=response_format
+        )
+    elif issubclass(response_format, BaseModel):
+        return client.beta.chat.completions.parse(
+            model=model,
+            messages=[{"role": "user", "content": prompt}],
+            seed=seed,
+            response_format=response_format
+        )
+    else:
+        raise ValueError(f"Unsupported response format: {response_format}")
 
 
 def series_fillna(series: pd.Series) -> pd.Series:

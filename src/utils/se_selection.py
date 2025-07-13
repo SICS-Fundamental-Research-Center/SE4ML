@@ -200,23 +200,26 @@ def suggest_by_llm(iter_num: int,
         domain=str(candidate_feats),
     )
 
+    model_name = params.llm_model if params.llm_path == "None" else params.llm_path
     resp = common.chat(prompt=suggestion_prompt, 
-                       model=params.llm_model, 
+                       model=model_name, 
                        api_key=params.llm_api_key, 
                        model_base_url=params.llm_base_url,
                        seed=params.random_seed,
-                       response_format={"type": "json_object"})
+                       response_class="llm_suggestion")
 
     resp_content = resp.choices[0].message.content
+
+    llm_suggestions = common.extract_json_list(resp_content)
 
     # Write the aggregation operatoins to a file.
     if not os.path.exists(params.selection_home):
         os.makedirs(params.selection_home)
     with open(llm_suggestion_file, "w", encoding="utf-8") as f:
-        f.write(resp_content)
+        json.dump(llm_suggestions, f, indent=4)
 
     # TODO: Just for test. 
-    return json.loads(resp_content)[:params.rf_suggestion_budget]
+    return llm_suggestions[:params.rf_suggestion_budget]
     # return json.loads(resp_content)[:params.llm_suggestion_budget]
 
 
@@ -246,7 +249,7 @@ def feature_suggestion(iter_num: int,
             iter_num=iter_num,
             accs=accs,
             atts=atts,
-            data_sample=data_sample,
+            data_sample=data_sample[:params.max_llm_sample],
             candidate_feats=candidate_feats,
             params=params
         )
@@ -426,6 +429,7 @@ def lasso_selection(iter_num: int,
     residuals = y.astype(float) - y_pred_prob  
 
     # Step 3: Fit LASSO on candidate features to explain the residuals
+    suggested_candidates = [feat for feat in suggested_candidates if feat in qualified_aug_data.columns]
     X_candidates = qualified_aug_data[suggested_candidates].copy()
 
     coefs = None

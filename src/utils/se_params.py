@@ -72,10 +72,13 @@ class SEParams:
         self.llm_api_key_envir = self.config.get("LLM_MODEL_POOL") \
                                             .get(self.llm_model) \
                                             .get("API_KEY_ENVIR")
-        self.llm_api_key = os.environ.get(self.llm_api_key_envir)
+        self.llm_api_key = os.environ.get(self.llm_api_key_envir) if self.llm_api_key_envir != "EMPTY" else "EMPTY"
         self.llm_base_url = self.config.get("LLM_MODEL_POOL") \
                                        .get(self.llm_model) \
                                        .get("BASE_URL")
+        self.llm_path = self.config.get("LLM_MODEL_POOL") \
+                                   .get(self.llm_model) \
+                                   .get("MODEL_PATH")
 
         # ML parameters.
         self.ml_model_home = os.path.join(self.PROJECT_ROOT, "src/AutogluonModels")

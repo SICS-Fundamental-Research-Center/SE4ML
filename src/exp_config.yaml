@@ -1,14 +1,41 @@
 EXP_QUEUE:
-  - fig_f_vary_epsilon
-  - fig_g_vary_k
-  - fig_e_vary_m_baseline
-  - fig_a_b_vary_data_baseline
+  # - fig_f_vary_epsilon
+  # - fig_g_vary_k
+  # - fig_e_vary_m_baseline
+  # - fig_a_b_vary_data_baseline
   # - fig_c_d_vary_model_baseline
-  - ablation_study
+  # - ablation_study
+  - vary_llms
 
 
 
 EXP_POOL:
+  vary_llms:
+    LLM_MODEL:
+      # - Qwen3-235B-A22B
+      # - Qwen3-32B
+      # - gpt-4.1
+      # - o4-mini
+      # - llama3-8b-instruct
+      - qwen-2-1.5B
+    DATASET:
+      # - school
+      # - bioresponse
+      - eyemove
+      # - jannis
+      # - miniboone
+    BASELINE:
+      - se
+    ML_MODEL:
+      - LinearModel
+    SELECTION_BUDGET:
+      - 5
+    RANDOM_FOREST_SUGGESTION_BUDGET:
+      - 10
+    LLM_SUGGESTION_BUDGET:
+      - 10
+    ENABLE_HPO:
+      - True
   ablation_study:
     DATASET:
       - school
@@ -107,16 +134,17 @@ EXP_POOL:
       - True
   fig_f_vary_epsilon:
     DATASET:
-      - eyemove
+      # - eyemove
+      - jannis
     BASELINE:
       - se
     ML_MODEL:
       - LinearModel
     PREFILTERING_EPSILON:
-      - 5
-      - 10
-      - 15
-      - 20
+      # - 5
+      # - 10
+      # - 15
+      # - 20
       - 25
     SELECTION_BUDGET:
       - 5
@@ -128,7 +156,8 @@ EXP_POOL:
       - True
   fig_g_vary_k:
     DATASET:
-      - jannis
+      # - jannis
+      - eyemove
     BASELINE:
       - se
     ML_MODEL:
@@ -136,11 +165,16 @@ EXP_POOL:
     SELECTION_BUDGET:
       - 5
     RANDOM_FOREST_SUGGESTION_BUDGET:
+      - 2
+      - 4
       - 6
       - 8
       - 10
       - 12
       - 14
+      - 16
+      - 18
+      - 20
     LLM_SUGGESTION_BUDGET:
       - 10
     ENABLE_HPO:
