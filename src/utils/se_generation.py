@@ -21,40 +21,32 @@ warnings.filterwarnings("ignore")
 logger = logging.getLogger(__name__)
 
 
-def sample_data(hot_data: pd.DataFrame, 
-                params: SEParams) -> pd.DataFrame:
+def sample_data(encoded_base_data_hot: pd.DataFrame, 
+                data_hot: pd.DataFrame,
+                params: SEParams) -> tuple[pd.DataFrame, pd.DataFrame]:
     logger.info("Starting data sampling...")
 
     # Integrety checks.
-    assert params.target in hot_data.columns, \
+    assert params.target in encoded_base_data_hot.columns, \
         f"Target {params.target} not in data columns."
     
-    # Load the sampled data if it exists to avoid recomputation.
-    if os.path.exists(params.gen_sampled_data_file) and \
-        os.path.exists(params.gen_sampled_binned_data_file):
-        logger.info(f"Loading sampled data from {params.gen_sampled_data_file}")
-        logger.info(f"Loading sampled binned data from {params.gen_sampled_binned_data_file}")
-        return pd.read_csv(params.gen_sampled_data_file), \
-            pd.read_csv(params.gen_sampled_binned_data_file)
-
-    # Project the hot data to the base schema.
-    hot_data_proj = hot_data[params.base_schema].copy()
-    if len(hot_data_proj.columns) <= 1 or not params.enable_error_based_sampling_generation:  
+    if len(encoded_base_data_hot.columns) <= 1 or not params.enable_error_based_sampling_generation:  
         # The case when the base schema contains only the target column.
         logger.info("Random sampling will be performed.")
-        hot_data_sample = None
-        if len(hot_data) > params.max_sample_size:
-            hot_data_sample = hot_data.sample(n=params.max_sample_size, random_state=params.random_seed)
+        encoded_hot_base_data_sample = None
+        if len(encoded_base_data_hot) > params.max_sample_size:
+            encoded_hot_base_data_sample = \
+                encoded_base_data_hot.sample(n=params.max_sample_size, random_state=params.random_seed)
         else:
-            hot_data_sample = hot_data.copy() 
-        hot_data_sample.reset_index(drop=True, inplace=True)
+            encoded_hot_base_data_sample = encoded_base_data_hot.copy() 
+        
+        hot_full_data_sample = data_hot.loc[encoded_hot_base_data_sample.index].copy()
 
-        if not os.path.exists(params.generation_home):
-            os.makedirs(params.generation_home)
-        hot_data_sample.to_csv(params.gen_sampled_data_file, index=False)
-        logger.info(f"Saved sampled data to {params.gen_sampled_data_file}")
+         # Encode sampled full data.
+        encoded_sampled_full_data = common.encode_categorical(hot_full_data_sample)
+        encoded_sampled_full_data = common.binning(encoded_sampled_full_data, params)
 
-        return hot_data_sample
+        return hot_full_data_sample, encoded_hot_base_data_sample, encoded_sampled_full_data
 
 
     # Train or load the predictor.
@@ -63,7 +55,7 @@ def sample_data(hot_data: pd.DataFrame,
         predictor = TabularPredictor.load(params.gen_sampling_ml_model_path)
     else:
         # Remove the PK from the current training schema.
-        training_schema = hot_data_proj.columns.tolist().copy()
+        training_schema = encoded_base_data_hot.columns.tolist().copy()
         for k in params.pk:
             if k in training_schema:
                 training_schema.remove(k)
@@ -73,18 +65,18 @@ def sample_data(hot_data: pd.DataFrame,
             eval_metric=params.eval_metric,
             path=params.gen_sampling_ml_model_path,
             verbosity=0).fit(
-                train_data=hot_data_proj[training_schema],
+                train_data=encoded_base_data_hot[training_schema],
                 hyperparameters={params.ml_model_shortname: params.ml_model_config["lite"]})
 
 
     # Compute the prediction probabilities.
-    predict_prob = predictor.predict_proba(data=hot_data_proj)
+    predict_prob = predictor.predict_proba(data=encoded_base_data_hot)
     
     # Preprocessing: remove 0s to avoid log(0) errors.
     predict_prob = predict_prob.replace(0, 1e-2)
 
     # Append the class label to the prediction probabilities.
-    predict_prob["class"] = hot_data[params.target]
+    predict_prob["class"] = encoded_base_data_hot[params.target]
 
     # Compute the cross-entropy loss for each tuple.
     predict_prob["loss"] = predict_prob.apply(
@@ -98,25 +90,26 @@ def sample_data(hot_data: pd.DataFrame,
 
     # Accept-reject sampling.
     np.random.seed(params.random_seed)
-    random_indicators = np.random.rand(len(hot_data))
+    random_indicators = np.random.rand(len(encoded_base_data_hot))
     random_indicators /= random_indicators.sum()
     tuple_probs = predict_prob["softmax_loss"].to_numpy()
     accept_vec = random_indicators < tuple_probs
     logger.info(tuple_probs)
 
-    sampled_data = hot_data[accept_vec]
+    encoded_sampled_base_data = encoded_base_data_hot[accept_vec]
+    sampled_full_data = data_hot[accept_vec]
     # Clip the sampled data to fit the max sample size.
-    if len(sampled_data) > params.max_sample_size:
-        sampled_data = sampled_data.sample(n=params.max_sample_size, random_state=params.random_seed)
-    sampled_data.reset_index(drop=True, inplace=True)
+    if len(encoded_sampled_base_data) > params.max_sample_size:
+        encoded_sampled_base_data = encoded_sampled_base_data.sample(n=params.max_sample_size, random_state=params.random_seed)
+    if len(sampled_full_data) > params.max_sample_size:
+        sampled_full_data = sampled_full_data.sample(n=params.max_sample_size, random_state=params.random_seed)
+    sampled_full_data.reset_index(drop=True, inplace=True)
 
-    # Saved sampled data.
-    if not os.path.exists(params.generation_home):
-        os.makedirs(params.generation_home)
-    sampled_data.to_csv(params.gen_sampled_data_file, index=False)
-    logger.info(f"Saved sampled data to {params.gen_sampled_data_file}")
+    # Encode sampled full data.
+    encoded_sampled_full_data = common.encode_categorical(sampled_full_data)
+    encoded_sampled_full_data = common.binning(sampled_full_data, params)
 
-    return sampled_data
+    return sampled_full_data, encoded_sampled_base_data, encoded_sampled_full_data
 
 
 def entropy_from_counts(counts, base=2):
@@ -193,14 +186,17 @@ def external_feat_extraction(
     quantile_threshold = params.quantile_threshold
         
     target_feat_value = sampled_data[params.target].astype(int).values.reshape(-1, 1)
-    base_feat_value = np.column_stack([sampled_data[col].astype(int) for col in base_feats]).reshape(-1, 1)
+    # base_feat_value = np.column_stack([sampled_data[col] for col in base_feats]).reshape(-1, 1)
+    base_feat_value = \
+        np.column_stack([sampled_data[col].astype(int) for col in base_feats]).reshape(-1, 1) if base_feats else None
 
     for ext_feat in ext_feats:
+        # candidate_feat_value = sampled_data[ext_feat].values.reshape(-1, 1)
         candidate_feat_value = sampled_data[ext_feat].astype(int).values.reshape(-1, 1)
 
         # Real conditional entropy difference
         delta_H_real = conditional_entropy_difference(target_feat_value, base_feat_value, candidate_feat_value)
-        if delta_H_real <= 0:
+        if delta_H_real <= 0.05:
             print(f"[Rejected] {ext_feat}: ΔH={delta_H_real:.4f} <= 0")
             continue
 
@@ -258,15 +254,19 @@ def get_aggregation_operators(sampled_data: pd.DataFrame,
     for col in params.pk:
         if col in agg_columns:
             agg_columns.remove(col)
+    agg_column_tpyes = [f"{sampled_data[col].dtype} ({col})" for col in agg_columns]
 
     # Prepare the prompt for feature aggregation.
-    agg_prompt = prompts.PROMPTS["FEAT_AGG"].format(
+    # TODO: Test the new prompt.
+    agg_prompt = prompts.PROMPTS["FEAT_AGG_3"].format(
         metadata=metadata_str,
-        meta_attrs=meta_attrs_str,
+        # meta_attrs=meta_attrs_str,
         data_samples=data_samples_str,
         target=params.target,
         min_length=params.aggregation_lower_bar,
         domain=str(agg_columns),
+        data_types=str(agg_column_tpyes),
+        model=params.ml_model,
     )
 
     # Call the LLM for attribute aggregation.
@@ -349,8 +349,8 @@ def transform(df: pd.DataFrame,
         return result_df, new_features
 
     result_df[new_features] = common.fillna(result_df[new_features])
-    result_df[new_features] = common.binning(result_df[new_features], params)
-    result_df[new_features] = common.encode_categorical(result_df[new_features])
+    # result_df[new_features] = common.binning(result_df[new_features], params)
+    # result_df[new_features] = common.encode_categorical(result_df[new_features])
     
     # Store the aggregated data.
     if not os.path.exists(params.generation_home):
@@ -463,7 +463,7 @@ def compute_cmi(df: pd.DataFrame,
             mi_dict[(feature,c)] = norm_mi
         bias += norm_mi
     # TODO: len(cond) --> 2 (if binary)
-    bias /= len(cond)
+    bias = bias / len(cond) if len(cond) > 0 else bias
     cmi -= bias
 
     return cmi, mi_dict

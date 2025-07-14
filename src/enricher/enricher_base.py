@@ -93,10 +93,7 @@ class EnricherBase:
         self.data.columns = [clean_column_name(col) for col in self.data.columns]
         self.data = common.fillna(self.data)
         self.data.reset_index(drop=True, inplace=True)
-
-        # Process categorical features.
         self.data[self.target] = self.data[self.target].astype("category")
-        self.data = common.encode_categorical(self.data)
 
 
     def data_init(self) -> None:

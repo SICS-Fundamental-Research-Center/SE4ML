@@ -89,6 +89,7 @@ def chat(prompt: str,
             model=model,
             messages=[{"role": "user", "content": prompt}],
             seed=seed,
+            extra_body={"enable_thinking": False},
             response_format=response_format
         )
     elif issubclass(response_format, BaseModel):
@@ -96,6 +97,7 @@ def chat(prompt: str,
             model=model,
             messages=[{"role": "user", "content": prompt}],
             seed=seed,
+            extra_body={"enable_thinking": False},
             response_format=response_format
         )
     else:
@@ -148,9 +150,9 @@ def binning(data: pd.DataFrame,
             unique_vals = data[col].nunique()
             skew = data[col].skew()
 
-            if unique_vals <= params.num_bins:
-                logger.info(f"Skipping binning for '{col}' due to low unique value count ({unique_vals}).")
-                continue
+            # if unique_vals <= params.num_bins:
+            #     logger.info(f"Skipping binning for '{col}' due to low unique value count ({unique_vals}).")
+            #     continue
 
             if abs(skew) < 0.5:
                 bin_count = int(params.num_bins * 0.5)

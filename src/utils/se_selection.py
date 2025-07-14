@@ -413,20 +413,23 @@ def lasso_selection(iter_num: int,
     assert 0 < lasso_card <= params.selection_budget, f"Invalid lasso card {lasso_card}."
 
 
-    # Step 1: Fit a base model on base_schema
-    X_base = qualified_aug_data[base_schema].drop(columns=[params.target])
-    y = qualified_aug_data[params.target]
+    if len(base_schema) > 1:
+        # Step 1: Fit a base model on base_schema
+        X_base = qualified_aug_data[base_schema].drop(columns=[params.target])
+        y = qualified_aug_data[params.target]
 
-    base_model = LogisticRegression(
-        random_state=42,
-        penalty=None,
-        solver='saga',
-        max_iter=params.lasso_max_iter,
-    ).fit(X_base, y)
+        base_model = LogisticRegression(
+            random_state=42,
+            penalty=None,
+            solver='saga',
+            max_iter=params.lasso_max_iter,
+        ).fit(X_base, y)
 
-    # Step 2: Compute residuals (difference between true y and predicted probabilities)
-    y_pred_prob = base_model.predict_proba(X_base)[:, 1]
-    residuals = y.astype(float) - y_pred_prob  
+        # Step 2: Compute residuals (difference between true y and predicted probabilities)
+        y_pred_prob = base_model.predict_proba(X_base)[:, 1]
+        residuals = y.astype(float) - y_pred_prob  
+    else:
+        residuals = qualified_aug_data[params.target]
 
     # Step 3: Fit LASSO on candidate features to explain the residuals
     suggested_candidates = [feat for feat in suggested_candidates if feat in qualified_aug_data.columns]
