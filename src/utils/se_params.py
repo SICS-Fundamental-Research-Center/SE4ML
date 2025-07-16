@@ -156,11 +156,13 @@ class SEParams:
         )
         self.gen_agg_ops_file = os.path.join(
             self.generation_home, 
-            f"agg_operations_{self.signature}.json"
+            f"agg_operations.json"
+            # f"agg_operations_{self.signature}.json"
         )
         self.gen_agg_data_name = os.path.join(
             self.generation_home, 
-            f"agg_data_{self.signature}"
+            f"agg_data"
+            # f"agg_data_{self.signature}"
         )
         self.gen_prefiltering_file = os.path.join(
             self.generation_home, 
