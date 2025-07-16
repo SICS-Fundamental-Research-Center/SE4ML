@@ -14,6 +14,12 @@ clean_gen:
 	@echo "Cleaning up intermediate results for the generation phase..."
 	rm -rf data/*/generation
 
+clean_gen_x:
+	@echo "Cleaning up intermediate results for the generation phase but keeping agg ops"
+	rm -rf data/*/generation/agg_data*
+	rm -rf data/*/generation/external_*
+	rm -rf data/*/generation/qualified_*
+
 clean_sel:
 	@echo "Cleaning up intermediate results for the selection phase..."
 	rm -rf data/*/selection
@@ -30,6 +36,10 @@ clean_autofeat:
 clean: clean_ml clean_llm clean_gen clean_sel clean_openfe clean_autofeat
 	@echo "Cleaned up all generated files."
 	rm -rf src/*/__pycache__
-	
+
+clr: clean_ml clean_llm clean_gen_x clean_sel clean_openfe clean_autofeat
+	@echo "Cleaned up all generated files except for generation and selection phases."
+	rm -rf src/*/__pycache__
+
 
 .PHONY: clean_ml clean_llm clean_gen clean_sel clean_openfe clean_autofeat clean
