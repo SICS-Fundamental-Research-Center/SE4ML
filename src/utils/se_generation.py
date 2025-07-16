@@ -98,12 +98,13 @@ def sample_data(encoded_base_data_hot: pd.DataFrame,
 
     encoded_sampled_base_data = encoded_base_data_hot[accept_vec]
     sampled_full_data = data_hot[accept_vec]
+
     # Clip the sampled data to fit the max sample size.
     if len(encoded_sampled_base_data) > params.max_sample_size:
-        encoded_sampled_base_data = encoded_sampled_base_data.sample(n=params.max_sample_size, random_state=params.random_seed)
-    if len(sampled_full_data) > params.max_sample_size:
-        sampled_full_data = sampled_full_data.sample(n=params.max_sample_size, random_state=params.random_seed)
+        encoded_sampled_base_data = encoded_sampled_base_data[:params.max_sample_size]
+        sampled_full_data = sampled_full_data[:params.max_sample_size]
     sampled_full_data.reset_index(drop=True, inplace=True)
+    encoded_sampled_base_data.reset_index(drop=True, inplace=True)
 
     # Encode sampled full data.
     encoded_sampled_full_data = common.encode_categorical(sampled_full_data)
@@ -178,7 +179,8 @@ def external_feat_extraction(
     assert len(params.base_schema) >= 1, f"invalid base schema: {params.base_schema}"
     ext_feats = list(set(sampled_data.columns.tolist()) - set(params.base_schema))
     base_feats = list(set(params.base_schema) - set([params.target]) - set(params.pk))
-
+    ext_feats = sorted(ext_feats)
+    base_feats = sorted(base_feats)
 
     extracted_features = []
     # TODO: configurable?
@@ -190,24 +192,28 @@ def external_feat_extraction(
     base_feat_value = \
         np.column_stack([sampled_data[col].astype(int) for col in base_feats]).reshape(-1, 1) if base_feats else None
 
+    np.random.seed(params.random_seed)
     for ext_feat in ext_feats:
         # candidate_feat_value = sampled_data[ext_feat].values.reshape(-1, 1)
         candidate_feat_value = sampled_data[ext_feat].astype(int).values.reshape(-1, 1)
 
         # Real conditional entropy difference
         delta_H_real = conditional_entropy_difference(target_feat_value, base_feat_value, candidate_feat_value)
-        if delta_H_real <= 0.05:
+        if delta_H_real <= 0:
             print(f"[Rejected] {ext_feat}: ΔH={delta_H_real:.4f} <= 0")
             continue
 
         # Shuffle test
         shuffle_deltas = []
-        for _ in range(num_shuffle):
+        
+        for i in range(num_shuffle):
             shuffled_candidate = np.random.permutation(candidate_feat_value.flatten()).reshape(-1, 1)
             delta_H_shuffle = conditional_entropy_difference(target_feat_value, base_feat_value, shuffled_candidate)
             shuffle_deltas.append(delta_H_shuffle)
 
         threshold = np.quantile(shuffle_deltas, quantile_threshold)
+        max_delta, min_delta = max(shuffle_deltas), min(shuffle_deltas)
+        logger.info(f"max delta: {max_delta}, min delta: {min_delta}")
 
         keep = delta_H_real > threshold
 
@@ -378,12 +384,6 @@ def compute_normalized_mutual_info(
             p = pd.Series(pd.cut(x, bins=bins)).value_counts(normalize=True)
         return entropy(p, base=2)
     
-    if bins == 0:
-        return normalized_mutual_info_score(
-            df[feature].astype("category").cat.codes,
-            df[target].astype("category").cat.codes.ravel()
-        )
-
     X, Y = df[feature], df[target]
     assert not X.isna().any(), f"Feature {feature} contains NA values"
     assert not Y.isna().any(), f"Target {target} contains NA values"
@@ -504,7 +504,6 @@ def perfilter(df: pd.DataFrame,
         highest_cmi, best_feat = -np.inf, None
         for feat in cand_features:
             cond = base_features + qualified_features
-            logger.info(f"Computing CMI for feature {feat}")
             cmi, new_dict = compute_cmi(df=df, feature=feat, target=params.target, cond=cond, num_bins=params.num_bins, ref_dict=mi_dict)
             mi_dict.update(new_dict)
             if cmi > highest_cmi:
@@ -525,12 +524,10 @@ def perfilter(df: pd.DataFrame,
             continue
         
         # When the selection budget is reached, check the return condition.
-        if highest_cmi >= top_m_avg_cmi / params.prefiltering_epsilon or \
-            len(qualified_features) < params.rf_suggestion_budget + 2 or \
-                len(qualified_features) < params.llm_suggestion_budget + 2:
+        if highest_cmi >= top_m_avg_cmi / params.prefiltering_epsilon:
             qualified_features.append(best_feat)
             cand_features.remove(best_feat)
-            logger.info(f"Selected candidate feature: {best_feat}, CMI: {highest_cmi}")
+            logger.info(f"Selected candidate feature: {best_feat}, CMI: {highest_cmi}, AVG: {top_m_avg_cmi}.")
         else:
             logger.info(
                 f"Highest_cmi: {highest_cmi}. AVG: {top_m_avg_cmi}."
@@ -543,8 +540,10 @@ def perfilter(df: pd.DataFrame,
     if not os.path.exists(params.generation_home):
         os.makedirs(params.generation_home)
     with open(params.gen_prefiltering_file, "w", encoding="utf-8") as f:
-        json.dump(qualified_features, f)
+        qualified_features_cp = qualified_features.copy()
+        qualified_features_cp.append(str(len(qualified_features)))
+        json.dump(qualified_features_cp, f)
     logger.info(f"Saved qualified attributes to {params.gen_prefiltering_file}")
-
+    logger.info(f"{len(qualified_features)} qualified features: {qualified_features}")
 
     return qualified_features
