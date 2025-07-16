@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 
 import os
+import subprocess
 import time
 import pandas as pd
 import logging
@@ -90,6 +91,18 @@ def eval_enrich(config_path: str,
             "spec": [],
         }
         for exp_enum in exp_enums:
+            # Cleanup the exp environment.
+            cleanup_cmd = "make clr"
+
+            try:
+                subprocess.run(
+                    cleanup_cmd,
+                    shell=True,
+                    check=True,
+                )
+            except subprocess.CalledProcessError as e:
+                raise e
+
             exp_signature = '_'.join(str(v) for v in exp_enum.values())
             injected_config = config_inject(
                 default_config=default_config,
