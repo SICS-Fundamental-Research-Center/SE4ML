@@ -90,6 +90,7 @@ def chat(prompt: str,
             messages=[{"role": "user", "content": prompt}],
             seed=seed,
             extra_body={"enable_thinking": False},
+            temperature=0.0,
             response_format=response_format
         )
     elif issubclass(response_format, BaseModel):
@@ -98,6 +99,7 @@ def chat(prompt: str,
             messages=[{"role": "user", "content": prompt}],
             seed=seed,
             extra_body={"enable_thinking": False},
+            temperature=0.0,
             response_format=response_format
         )
     else:
