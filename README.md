@@ -3,7 +3,7 @@
 Artifacts of Paper: "Enriching Schema to Improve the Accuracy of ML Classifiers"
 
 
-## 0 Artifacts Organizaton.
+## 0. Artifacts Organizaton.
 
 The source files and the full-version paper are organized as follows:
 
