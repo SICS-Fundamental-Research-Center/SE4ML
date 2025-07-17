@@ -10,34 +10,90 @@ EXP_QUEUE:
 
 
 EXP_POOL:
-  vary_llms:
-    LLM_MODEL:
-      - Qwen3-235B-A22B
-      # - Qwen3-32B
-      # - gpt-4.1
-      # - o4-mini
-      # - llama3-8b-instruct
-      # - qwen-2-1.5B
+  vary_data_baseline:
     DATASET:
-      # - school
+      - school
       - bioresponse
-      # - eyemove
-      # - jannis
-      # - miniboone
+      - eyemove
+      - jannis
+      - miniboone
     BASELINE:
-      # - se
-      - se_wo_agg
+      - se
+      - zero
+      - openfe
+      - raft
+      - feataug
+      - mtr
+      - ganblr
+    ML_MODEL:
+      - LinearModel
+  vary_model_baseline:
+    DATASET:
+      - school
+    BASELINE:
+      - se
+      - zero
+      - openfe
+      - raft
+      - feataug
+      - mtr
+      - ganblr
+    ML_MODEL:
+      - LinearModel
+      - XGBoost
+      - RandomForest
+      - LightGBM
+      - NeuralNetTorch
+      - FTTransformer
+  vary_m_baseline:
+    DATASET:
+      - bioresponse
+    BASELINE:
+      - se
+      - zero
+      - openfe
+      - raft
+      - feataug
     ML_MODEL:
       - LinearModel
     SELECTION_BUDGET:
+      - 3
       - 5
+      - 7
+      - 9
     RANDOM_FOREST_SUGGESTION_BUDGET:
       - 10
     LLM_SUGGESTION_BUDGET:
       - 10
-    ENABLE_HPO:
-      - True
-  ablation_study:
+  vary_epsilon:
+    DATASET:
+      - bioresponse
+    BASELINE:
+      - se
+    ML_MODEL:
+      - LinearModel
+    PREFILTERING_EPSILON:
+      - 1
+      - 3
+      - 5
+      - 7
+      - 9
+  vary_k:
+    DATASET:
+      - eyemove
+    BASELINE:
+      - se
+    ML_MODEL:
+      - LinearModel
+    PREFILTERING_EPSILON:
+      - 20
+    RANDOM_FOREST_SUGGESTION_BUDGET:
+      - 10
+      - 12
+      - 14
+      - 16
+      - 18
+   ablation_study:
     DATASET:
       - school
       - bioresponse
@@ -54,143 +110,21 @@ EXP_POOL:
       - se_wo_sample_sel
     ML_MODEL:
       - LinearModel
-    SELECTION_BUDGET:
-      - 5
-    RANDOM_FOREST_SUGGESTION_BUDGET:
-      - 10
-    LLM_SUGGESTION_BUDGET:
-      - 10
-    ENABLE_HPO:
-      - True
-  vary_data_baseline:
+  vary_llms:
+    LLM_MODEL:
+      - Qwen3-235B-A22B
+      - Qwen3-32B
+      - gpt-4.1
+      - o4-mini
+      - llama3-8b-instruct
+      - qwen-2-1.5B
     DATASET:
-      # - school
+      - school
       - bioresponse
       - eyemove
-      # - jannis
+      - jannis
       - miniboone
     BASELINE:
       - se
-      # - zero
-      # - random
-      # - openfe
-      # - autofeat
-      # - raft
     ML_MODEL:
       - LinearModel
-    SELECTION_BUDGET:
-      - 5
-    RANDOM_FOREST_SUGGESTION_BUDGET:
-      - 10
-    LLM_SUGGESTION_BUDGET:
-      - 10
-    ENABLE_HPO:
-      - True
-  vary_model_baseline:
-    DATASET:
-      - school
-    BASELINE:
-      # - se
-      # - zero
-      # - random
-      - openfe
-    ML_MODEL:
-      - LinearModel
-      # - XGBoost
-      # - RandomForest
-      # - LightGBM
-      # - NeuralNetTorch
-      # - FTTransformer
-    SELECTION_BUDGET:
-      - 5
-    RANDOM_FOREST_SUGGESTION_BUDGET:
-      - 10
-    LLM_SUGGESTION_BUDGET:
-      - 10
-    ENABLE_HPO:
-      - True
-  vary_m_baseline:
-    DATASET:
-      - bioresponse
-    BASELINE:
-      - se
-      - zero
-      - random
-      - openfe
-      - raft
-      - feataug
-    ML_MODEL:
-      - LinearModel
-    SELECTION_BUDGET:
-      - 1
-      - 3
-      - 5
-      - 7
-      - 9
-    RANDOM_FOREST_SUGGESTION_BUDGET:
-      - 10
-    LLM_SUGGESTION_BUDGET:
-      - 10
-    ENABLE_HPO:
-      - True
-  vary_epsilon:
-    DATASET:
-      # - school
-      # - eyemove
-      # - jannis
-      - bioresponse
-    BASELINE:
-      # - se_wo_llm
-      - se
-    ML_MODEL:
-      - LinearModel
-    PREFILTERING_EPSILON:
-      # - 1
-      # - 3
-      # - 5
-      # - 7
-      - 9
-      # - 5
-      # - 10
-      # - 15
-      # - 20
-      # - 30
-      # - 300
-      # - 3000
-      # - 30000
-    SELECTION_BUDGET:
-      - 5
-    RANDOM_FOREST_SUGGESTION_BUDGET:
-      - 10
-    LLM_SUGGESTION_BUDGET:
-      - 10
-    ENABLE_HPO:
-      - True
-  vary_k:
-    DATASET:
-      # - jannis
-      - eyemove
-    BASELINE:
-      - se
-    ML_MODEL:
-      - LinearModel
-    SELECTION_BUDGET:
-      - 5
-    PREFILTERING_EPSILON:
-      - 20
-    RANDOM_FOREST_SUGGESTION_BUDGET:
-      # - 2
-      # - 4
-      # - 6
-      # - 8
-      # - 10
-      # - 12
-      # - 14
-      - 16
-      # - 18
-      # - 20
-    LLM_SUGGESTION_BUDGET:
-      - 10
-    ENABLE_HPO:
-      - True
- 
