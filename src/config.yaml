@@ -31,19 +31,6 @@ DATASET_POOL:
     BASE_SCHEMA_MODE: custom_1
     BASE_SCHEMA_MODE_POOL:
       custom_1: ["target","D34","D137","D415","D190","D422","D399","D935","D176","D926","D235"]
-  covertype:
-    DATA_FILE: main.csv
-    META_DATA_FILE: meta.json
-    META_ATTR_FILE: meta_attr.csv
-    TARGET: class
-    AUTOFEAT_BASE_TABLE: table_0_0.csv
-    PK: None
-    QUANTILE_THRESHOLD: 0.5
-    LASSO_MAX_ITER: 1000
-    MAX_LLM_SAMPLE: 50
-    BASE_SCHEMA_MODE: custom_1
-    BASE_SCHEMA_MODE_POOL:
-      custom_1: ["class","Soil_Type20","Soil_Type36","Soil_Type32","Soil_Type33"]
   eyemove:
     DATA_FILE: main.csv
     META_DATA_FILE: meta.json
@@ -57,32 +44,6 @@ DATASET_POOL:
     BASE_SCHEMA_MODE: custom_1
     BASE_SCHEMA_MODE_POOL:
       custom_1: ["label","meanFixDur","timePrtctg","firstfixDur"]
-  steel:
-    DATA_FILE: main.csv
-    META_DATA_FILE: meta.json
-    META_ATTR_FILE: meta_attr.csv
-    TARGET: Class
-    AUTOFEAT_BASE_TABLE: table_0_0.csv
-    PK: None
-    QUANTILE_THRESHOLD: 0.5
-    LASSO_MAX_ITER: 1000
-    MAX_LLM_SAMPLE: 50
-    BASE_SCHEMA_MODE: custom_1
-    BASE_SCHEMA_MODE_POOL:
-      custom_1: ["Class","V13","V12"]
-  credit:
-    DATA_FILE: main.csv
-    META_DATA_FILE: meta.json
-    META_ATTR_FILE: meta_attr.csv
-    TARGET: class
-    AUTOFEAT_BASE_TABLE: table_0_0.csv
-    PK: None
-    QUANTILE_THRESHOLD: 0.5
-    LASSO_MAX_ITER: 1000
-    MAX_LLM_SAMPLE: 50
-    BASE_SCHEMA_MODE: custom_1
-    BASE_SCHEMA_MODE_POOL:
-      custom_1: ["class","residence_since","num_dependents","employment"]
   jannis:
     DATA_FILE: main.csv
     META_DATA_FILE: meta.json
@@ -123,42 +84,6 @@ DATASET_POOL:
     BASE_SCHEMA_MODE_POOL:
       empty_base: ["class"]
       custom_1: ["DBN","School_Name","School_Type","Total_Parent_Response_Rate","Total_Teacher_Response_Rate","Total_Student_Response_Rate","class"]
-  adult:
-    DATA_FILE: main.csv
-    META_DATA_FILE: meta.json
-    META_ATTR_FILE: meta_attr.csv
-    TARGET: income
-    AUTOFEAT_BASE_TABLE: None
-    PK: None
-    QUANTILE_THRESHOLD: 0.5
-    LASSO_MAX_ITER: 1000
-    MAX_LLM_SAMPLE: 50
-    BASE_SCHEMA_MODE: full_base
-    BASE_SCHEMA_MODE_POOL:
-      empty_base: ["income"]
-      full_base: ["age","workclass","fnlwgt","education","education_num","marital_status","occupation","relationship","race","sex","capital_gain","capital_loss","hours_per_week","native_country","income"]
-      customized_1: []
-  german:
-    DATA_FILE: main.csv
-    META_DATA_FILE: meta.json
-    META_ATTR_FILE: meta_attr.csv
-    TARGET: class
-    AUTOFEAT_BASE_TABLE: None
-    BASE_SCHEMA_MODE: empty_base
-    PK: None
-    QUANTILE_THRESHOLD: 0.5
-    LASSO_MAX_ITER: 1000
-    MAX_LLM_SAMPLE: 50
-    BASE_SCHEMA_MODE_POOL:
-      empty_base: ["class"]
-      full_base: ["Status of existing checking account","Duration","Credit history",
-        "Purpose","Credit amount","Savings account/bonds",
-        "Present employment since","Installment rate","personal status",
-        "Other debtors","Present residence since","Property",
-        "Age","Other installment plans","Housing",
-        "Number of existing credits","Job","Number of people",
-        "Telephone","foreign worker","class"]
-      customized_1: []
   
 
 # LLM CONFIG
@@ -205,11 +130,6 @@ ML_MODEL_POOL:
         bagging_freq: 1
         verbosity: -1
       std: {}
-  CatBoost:
-    SHORTNAME: CAT
-    CONFIG:
-      lite: {}
-      std: {}
   XGBoost:
     SHORTNAME: XGB
     CONFIG:
@@ -230,16 +150,6 @@ ML_MODEL_POOL:
         max_features: 0.5
         bootstrap: True
       std: {}
-  ExtraTrees:
-    SHORTNAME: XT
-    CONFIG:
-      lite: {}
-      std: {}
-  KNeighbors:
-    SHORTNAME: KNN
-    CONFIG:
-      lite: {}
-      std: {}
   LinearModel:
     SHORTNAME: LR
     CONFIG:
@@ -254,39 +164,9 @@ ML_MODEL_POOL:
         num_epochs: 5
         learning_rate: 0.01
       std: {}
-  NeuralNetFastAI:
-    SHORTNAME: FASTAI
-    CONFIG:
-      lite: {}
-      std: {}
-  MultiModalPredictor:
-    SHORTNAME: AG_AUTOMM
-    CONFIG:
-      lite: {}
-      std: {}
-  TextPredictor:  # MultimodalPredictor that doesn't use images features
-    SHORTNAME: AG_TEXT_NN
-    CONFIG:
-      lite: {}
-      std: {}
-  ImagePredictor:  # MultimodalPredictor that only use image features
-    SHORTNAME: AG_IMAGE_NN
-    CONFIG:
-      lite: {}
-      std: {}
   # Experimental models
   FTTransformer:
     SHORTNAME: FT_TRANSFORMER
-    CONFIG:
-      lite: {}
-      std: {}
-  TabPFN:
-    SHORTNAME: TABPFN
-    CONFIG:
-      lite: {}
-      std: {}
-  FastText:
-    SHORTNAME: FASTTEXT
     CONFIG:
       lite: {}
       std: {}
