@@ -1,33 +1,15 @@
 EXP_QUEUE:
-  - fig_f_vary_epsilon
-  # - fig_g_vary_k
-  # - fig_e_vary_m_baseline
-  # - fig_a_b_vary_data_baseline
-  # - fig_c_d_vary_model_baseline
-  # - ablation_study
-  # - vary_llms
-  # - empty_base
+  - vary_data_baseline
+  - vary_model_baseline
+  - vary_m_baseline
+  - vary_epsilon
+  - vary_k
+  - ablation_study
+  - vary_llms
 
 
 
 EXP_POOL:
-  empty_base:
-    DATASET:
-      - school
-    BASELINE:
-      - se
-    BASE_SCHEMA:
-      - empty_base
-    ML_MODEL:
-      - LinearModel
-    SELECTION_BUDGET:
-      - 15
-    RANDOM_FOREST_SUGGESTION_BUDGET:
-      - 20
-    LLM_SUGGESTION_BUDGET:
-      - 20
-    ENABLE_HPO:
-      - True
   vary_llms:
     LLM_MODEL:
       - Qwen3-235B-A22B
@@ -80,7 +62,7 @@ EXP_POOL:
       - 10
     ENABLE_HPO:
       - True
-  fig_a_b_vary_data_baseline:
+  vary_data_baseline:
     DATASET:
       # - school
       - bioresponse
@@ -104,20 +86,20 @@ EXP_POOL:
       - 10
     ENABLE_HPO:
       - True
-  fig_c_d_vary_model_baseline:
+  vary_model_baseline:
     DATASET:
       - school
     BASELINE:
-      - se
+      # - se
       # - zero
       # - random
-      # - openfe
+      - openfe
     ML_MODEL:
-      # - LinearModel
+      - LinearModel
       # - XGBoost
       # - RandomForest
       # - LightGBM
-      - NeuralNetTorch
+      # - NeuralNetTorch
       # - FTTransformer
     SELECTION_BUDGET:
       - 5
@@ -127,7 +109,7 @@ EXP_POOL:
       - 10
     ENABLE_HPO:
       - True
-  fig_e_vary_m_baseline:
+  vary_m_baseline:
     DATASET:
       - bioresponse
     BASELINE:
@@ -151,7 +133,7 @@ EXP_POOL:
       - 10
     ENABLE_HPO:
       - True
-  fig_f_vary_epsilon:
+  vary_epsilon:
     DATASET:
       # - school
       # - eyemove
@@ -163,10 +145,10 @@ EXP_POOL:
     ML_MODEL:
       - LinearModel
     PREFILTERING_EPSILON:
-      - 1
-      - 3
-      - 5
-      - 7
+      # - 1
+      # - 3
+      # - 5
+      # - 7
       - 9
       # - 5
       # - 10
@@ -184,7 +166,7 @@ EXP_POOL:
       - 10
     ENABLE_HPO:
       - True
-  fig_g_vary_k:
+  vary_k:
     DATASET:
       # - jannis
       - eyemove
@@ -194,19 +176,21 @@ EXP_POOL:
       - LinearModel
     SELECTION_BUDGET:
       - 5
-    RANDOM_FOREST_SUGGESTION_BUDGET:
-      - 2
-      - 4
-      - 6
-      - 8
-      - 10
-      - 12
-      - 14
-      - 16
-      - 18
+    PREFILTERING_EPSILON:
       - 20
+    RANDOM_FOREST_SUGGESTION_BUDGET:
+      # - 2
+      # - 4
+      # - 6
+      # - 8
+      # - 10
+      # - 12
+      # - 14
+      - 16
+      # - 18
+      # - 20
     LLM_SUGGESTION_BUDGET:
       - 10
     ENABLE_HPO:
       - True
-  
+ 
