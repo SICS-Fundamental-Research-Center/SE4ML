@@ -17,7 +17,6 @@ The source files and the full-version paper are organized as follows:
 │   │   │   ├── ...
 │   │   │   └── tables.json
 │   │   ├── ...
-│   │       └── tables.json
 │   ├── bioresponse
 │   │   ├── connections.csv
 │   │   ├── discretized.csv
