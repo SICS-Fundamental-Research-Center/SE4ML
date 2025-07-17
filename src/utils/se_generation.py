@@ -213,7 +213,6 @@ def external_feat_extraction(
 
         threshold = np.quantile(shuffle_deltas, quantile_threshold)
         max_delta, min_delta = max(shuffle_deltas), min(shuffle_deltas)
-        logger.info(f"max delta: {max_delta}, min delta: {min_delta}")
 
         keep = delta_H_real > threshold
 
