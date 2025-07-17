@@ -8,11 +8,9 @@ import logging
 import yaml
 import itertools
 from enricher import (
-    EnricherRandom,
     EnricherZero,
     EnricherSE, 
     EnricherOpenFE, 
-    EnricherAutoFeat,
     EnricherRaft,
     EnricherFeatAug,
     EnricherGANBLR,
@@ -66,10 +64,8 @@ def eval_enrich(config_path: str,
 
     model_dict = {
         "zero": EnricherZero,
-        "random": EnricherRandom,
         "openfe": EnricherOpenFE,
         "se": EnricherSE,
-        "autofeat": EnricherAutoFeat,
         "raft": EnricherRaft,
         "feataug": EnricherFeatAug,
         "ganblr": EnricherGANBLR,
