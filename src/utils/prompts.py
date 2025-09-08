@@ -850,3 +850,123 @@ Only return the list. Do not include explanations or extra text.
 Output:
 """
 
+PROMPTS["ONE_TO_MANY_RESOLUTION"] = """
+######################
+--- TASK OVERVIEW ---
+######################
+You are an expert data scientist. You are given a table schema, a list of external features to resolve (resolve_attrs), a set of one-to-many matching samples, and paths to the full datasets (data_paths). Each base tuple from dataset D may have multiple candidate values from dataset D_X.
+
+Your task is to generate **population (multi-value) resolution functions**, validate them on the samples, and apply them to the full dataset to produce **resolved tuples**.
+
+######################
+--- OBJECTIVE ---
+######################
+
+For each attribute in resolve_attrs, produce a reusable population resolution function to resolve conflicts. Test the population function on the provided samples and then apply the validated function to the full dataset.The final output is the dataset with unique, normalized values for each external attribute.
+
+######################
+--- INPUT SPECIFICATION ---
+######################
+The input consists of four parts:
+
+- table_schema (JSON): A JSON object specifying the column names and optional descriptions.
+- resolve_attrs (LIST): Attributes (with optional descriptions) that require conflict resolution.
+- samples (LIST): Each element contains:
+  * base_tuple (JSON): a tuple from dataset D.
+  * matches (JSON): for each attribute in resolve_attrs, a list of candidate values from dataset D_X.
+- data_paths (LIST): Paths to the base dataset D and external dataset D_X to apply the population functions.
+
+######################
+--- INPUT EXAMPLE ---
+######################
+{{
+"table_schema": {{
+"id": "Unique identifier",
+"brand": "Brand of the item"
+}},
+"resolve_attrs": [
+{{"name": "avg_rating", "description": "Average rating"}},
+{{"name": "category", "description": "Item category"}}
+],
+"samples": [
+{{
+"base_tuple": {{"id": "C123", "brand": "Acme"}},
+"matches": {{
+"avg_rating": ["4.7", "4.6", "52%"],
+"category": ["electronics", "Electronics"]
+}}
+}},
+{{
+"base_tuple": {{"id": "C124", "brand": "Beta"}},
+"matches": {{
+"avg_rating": ["3.5", "3.6"],
+"category": ["Books", "books"]
+}}
+}}
+],
+"data_paths": ["/data/products.csv", "/data/external.csv"]
+}}
+
+######################
+--- INPUT INSTANCES ---
+######################
+Table schema:
+{table_schema}
+
+External features to resolve:
+{resolve_attrs}
+
+
+One-to-many matching samples:
+{samples}
+
+
+Data paths:
+{data_paths}
+
+######################
+--- RESOLUTION TOOLS ---
+######################
+- **Numerical**: min, max, average, median; convert percentages; ensure consistent units; handle invalid values.
+
+- **Categorical**: majority vote; normalize capitalization, whitespace, synonyms; resolve ties consistently.
+
+######################
+--- STEP-BY-STEP INSTRUCTIONS ---
+######################
+
+(1) Review the inputs: table schema, external attributes to resolve, candidate values for each sample.
+
+(2) Inspect each sample: Examine base_tuple and its matches for all attributes in resolve_attrs.
+
+(3) Generate population resolution functions: 
+  - For numerical attributes, use available tools (min, max, average, median) or create custom aggregation logic.
+  - For categorical attributes, normalize capitalization, whitespace, synonyms, and use majority vote when applicable.
+
+(4) Test functions on samples: Ensure that each population function produces a unique, normalized value per attribute.
+
+(5) Apply functions to full dataset: Using data_paths, apply the validated population functions to produce resolved tuples.
+
+(6) Return the resolved dataset: Include all base attributes and the resolved attributes from resolve_attrs.
+
+######################
+--- OUTPUT SPECIFICATION ---
+######################
+Return a JSON list of resolved tuples. Each tuple should contain all base attributes and the uniquely resolved values for the attributes in resolve_attrs.
+
+######################
+--- OUTPUT EXAMPLE ---
+######################
+{{
+"id": "C123",
+"brand": "Acme",
+"avg_rating": 4.65,
+"category": "Electronics"
+}},
+{{
+"id": "C124",
+"brand": "Beta",
+"avg_rating": 3.55,
+"category": "Books"
+}}
+"""
