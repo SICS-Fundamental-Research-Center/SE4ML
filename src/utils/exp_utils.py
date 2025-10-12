@@ -124,11 +124,12 @@ def eval_enrich(config_path: str,
 
                 enricher.report()
             except Exception as e:
-                exp_records["pre_score"].append("0.0")
-                exp_records["post_score"].append("0.0")
-                exp_records["improvement"].append("0.0")
-                exp_records["time"].append("0.0")
-                exp_records["spec"].append(exp_signature)
+                raise e
+                # exp_records["pre_score"].append("0.0")
+                # exp_records["post_score"].append("0.0")
+                # exp_records["improvement"].append("0.0")
+                # exp_records["time"].append("0.0")
+                # exp_records["spec"].append(exp_signature)
     
         exp_df = pd.DataFrame(exp_records)
         if not os.path.exists("exp_report"):

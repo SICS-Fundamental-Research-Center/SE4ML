@@ -400,6 +400,9 @@ def compute_normalized_mutual_info(
             else:
                 mi = mutual_info_classif(X.values.reshape(-1, 1), Y, discrete_features=True)[0] / np.log(2)
         elif is_discrete(X):
+            num_unique = pd.Series(X).nunique()
+            if num_unique > 0.5 * len(X):
+                return -10000
             mi = mutual_info_regression(X.values.reshape(-1, 1), Y, discrete_features=True)[0] / np.log(2)
         else:
             mi = mutual_info_regression(X.values.reshape(-1, 1), Y, discrete_features=False)[0] / np.log(2)

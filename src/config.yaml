@@ -84,6 +84,21 @@ DATASET_POOL:
     BASE_SCHEMA_MODE_POOL:
       empty_base: ["class"]
       custom_1: ["DBN","School_Name","School_Type","Total_Parent_Response_Rate","Total_Teacher_Response_Rate","Total_Student_Response_Rate","class"]
+  Tmall:
+    DATA_FILE: main.csv
+    META_DATA_FILE: meta.json
+    META_ATTR_FILE: meta_attr.csv
+    TARGET: label
+    AUTOFEAT_BASE_TABLE: train_foramt1.csv
+    PK: None
+    QUANTILE_THRESHOLD: 0.1
+    LASSO_MAX_ITER: 1000
+    MAX_LLM_SAMPLE: 50
+    BASE_SCHEMA_MODE: custom_1
+    BASE_SCHEMA_MODE_POOL:
+      empty_base: ["label"]
+      full: ["user_id","merchant_id","age_range","gender","item_id","cat_id","seller_id","brand_id","time_stamp","action_type","label", "quasi_label"]
+      custom_1: ["user_id","merchant_id","label"]
   
 
 # LLM CONFIG

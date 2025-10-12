@@ -1,15 +1,31 @@
 EXP_QUEUE:
-  - vary_data_baseline
-  - vary_model_baseline
-  - vary_m_baseline
-  - vary_epsilon
-  - vary_k
-  - ablation_study
-  - vary_llms
+  - test_tmall
+  # - vary_data_baseline
+  # - vary_model_baseline
+  # - vary_m_baseline
+  # - vary_epsilon
+  # - vary_k
+  # - ablation_study
+  # - vary_llms
 
 
 
 EXP_POOL:
+  test_tmall:
+    DATASET:
+      - Tmall
+    BASELINE:
+      - se
+    ML_MODEL:
+      # - LinearModel
+      - XGBoost
+      # - RandomForest
+      # - LightGBM
+      # - NeuralNetTorch
+      # - FTTransformer
+    BASE_SCHEMA:
+      - custom_1
+      - full
   vary_data_baseline:
     DATASET:
       - school
@@ -93,7 +109,7 @@ EXP_POOL:
       - 14
       - 16
       - 18
-   ablation_study:
+  ablation_study:
     DATASET:
       - school
       - bioresponse
