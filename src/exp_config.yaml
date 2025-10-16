@@ -1,5 +1,6 @@
 EXP_QUEUE:
-  - test_tmall
+  - test_llm_impact
+  # - test_feat_semantic
   # - vary_data_baseline
   # - vary_model_baseline
   # - vary_m_baseline
@@ -11,6 +12,30 @@ EXP_QUEUE:
 
 
 EXP_POOL:
+  test_llm_impact:
+    DATASET:
+      # - school
+      # - bioresponse
+      # - eyemove
+      - miniboone
+    BASELINE:
+      # - se
+      # - se_wo_agg
+      # - se_wo_llm_suggestion
+      - se_wo_llm
+    ML_MODEL:
+      - LinearModel
+  test_feat_semantic:
+    DATASET:
+      - school
+      - bioresponse
+      - eyemove
+      - jannis
+      - miniboone
+    BASELINE:
+      - se
+    ML_MODEL:
+      - XGBoost
   test_tmall:
     DATASET:
       - Tmall

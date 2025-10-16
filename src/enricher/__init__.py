@@ -12,6 +12,7 @@ from .enricher_ganblr import EnricherGANBLR
 from .enricher_mtr import EnricherMTR
 from .enricher_se_wo_aggregation import EnricherSEwoAggregation
 from .enricher_se_wo_extraction import EnricherSEwoExtraction
+from .enricher_se_wo_llm import EnricherSEwoLLM
 from .enricher_se_wo_llm_suggestion import EnricherSEwoLLMSuggestion
 from .enricher_se_wo_rf_suggestion import EnricherSEwoRFSuggestion
 from .enricher_se_wo_sample_gen import EnricherSEwoSampleGen
