@@ -15,14 +15,15 @@ EXP_POOL:
   test_llm_impact:
     DATASET:
       # - school
-      # - bioresponse
+      - bioresponse
       # - eyemove
-      - miniboone
+      # - miniboone
     BASELINE:
-      # - se
-      # - se_wo_agg
-      # - se_wo_llm_suggestion
+      - se
+      - se_wo_agg
+      - se_wo_llm_suggestion
       - se_wo_llm
+      # - openfe
     ML_MODEL:
       - LinearModel
   test_feat_semantic:

@@ -6,6 +6,9 @@ import pandas as pd
 import logging
 import warnings
 
+from openfe import OpenFE
+from openfe import transform as ofe_transform
+
 warnings.filterwarnings("ignore")
 logger = logging.getLogger(__name__)
 
@@ -68,25 +71,42 @@ def generation(data_hot: pd.DataFrame,
         aug_data_test = data_test.copy()[base_schema+cand_features]
 
     if params.enable_aggregation:
-        # 3. Feature aggregation.
-        agg_ops = se_generation.get_aggregation_operators(
-            sampled_data=sampled_set[:params.max_llm_sample], 
-            data_schema=base_schema + cand_features,
-            params=params
-        )
+        if params.enable_llm_aggregation:
+            # 3. Feature aggregation.
+            agg_ops = se_generation.get_aggregation_operators(
+                sampled_data=sampled_set[:params.max_llm_sample], 
+                data_schema=base_schema + cand_features,
+                params=params
+            )
 
-        # 4. Data population.
-        all_df = pd.concat([data_hot, data_test], axis=0, ignore_index=True)
-        aug_data_all, new_agg_features = se_generation.transform(
-            df=all_df, 
-            data_schema=base_schema + cand_features,
-            feature_specs=agg_ops,
-            tag="all",
-            params=params
-        )
-        aug_data_hot = aug_data_all.iloc[:len(data_hot)].reset_index(drop=True)
-        aug_data_test = aug_data_all.iloc[len(data_hot):].reset_index(drop=True)
-        cand_features.extend(new_agg_features)
+            # 4. Data population.
+            all_df = pd.concat([data_hot, data_test], axis=0, ignore_index=True)
+            aug_data_all, new_agg_features = se_generation.transform(
+                df=all_df, 
+                data_schema=base_schema + cand_features,
+                feature_specs=agg_ops,
+                tag="all",
+                params=params
+            )
+            aug_data_hot = aug_data_all.iloc[:len(data_hot)].reset_index(drop=True)
+            aug_data_test = aug_data_all.iloc[len(data_hot):].reset_index(drop=True)
+            cand_features.extend(new_agg_features)
+        else:
+            # Use openfe to aggregate features.
+            ofe = OpenFE()
+            ofe.fit(data=aug_data_hot.drop(columns=[params.target]), label=aug_data_hot[params.target])
+            ori_feats = aug_data_hot.columns
+            aug_data_hot, aug_data_test = ofe_transform(
+                aug_data_hot, aug_data_test, 
+                ofe.new_features_list[:params.selection_budget],
+                n_jobs=1
+            )
+            new_feats = aug_data_hot.columns[-len(aug_data_hot.columns)+len(ori_feats):]
+            cand_features.extend(new_feats)
+            aug_data_hot[new_feats] = common.fillna(aug_data_hot[new_feats])
+            aug_data_test[new_feats] = common.fillna(aug_data_test[new_feats])
+                
+
 
     all_aug_df = pd.concat([aug_data_hot, aug_data_test], axis=0, ignore_index=True)
     encoded_aug_data_all = common.binning(all_aug_df, params)

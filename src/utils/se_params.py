@@ -24,6 +24,7 @@ class SEParams:
         self.enable_rf_suggestion = self.config.get("ENABLE_RF_SUGGESTION")
         self.enable_extraction = self.config.get("ENABLE_EXTRACTION")
         self.enable_aggregation = self.config.get("ENABLE_AGGREGATION")
+        self.enable_llm_aggregation = self.config.get("ENABLE_LLM_AGGREGATION")
         
         # Dataset parameters.
         self.dataset_name = self.config.get("DATASET")
