@@ -85,7 +85,7 @@ def generation(data_hot: pd.DataFrame,
             params=params
         )
         aug_data_hot = aug_data_all.iloc[:len(data_hot)].reset_index(drop=True)
-        aug_data_test = aug_data_all.iloc[len(data_test):].reset_index(drop=True)
+        aug_data_test = aug_data_all.iloc[len(data_hot):].reset_index(drop=True)
         cand_features.extend(new_agg_features)
 
     all_aug_df = pd.concat([aug_data_hot, aug_data_test], axis=0, ignore_index=True)
