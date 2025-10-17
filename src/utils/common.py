@@ -24,21 +24,21 @@ class AggregationOperator(BaseModel):
 """
 The following classes are compatible with pydantic 1.X.
 """
-class AggregationResponse(BaseModel):
-    __root__: List[AggregationOperator]
+# class AggregationResponse(BaseModel):
+#     __root__: List[AggregationOperator]
 
-class LLMSuggestionResponse(BaseModel):
-    __root__: List[str]
+# class LLMSuggestionResponse(BaseModel):
+#     __root__: List[str]
 
 
 """
 The following two classes are compatible with pydantic 2.X.
 """
-# from pydantic import RootModel
-# class AggregationResponse(RootModel[List[AggregationOperator]]):
-#     pass
-# class LLMSuggestionResponse(RootModel[List[str]]):
-#     pass
+from pydantic import RootModel
+class AggregationResponse(RootModel[List[AggregationOperator]]):
+    pass
+class LLMSuggestionResponse(RootModel[List[str]]):
+    pass
 
 
 def extract_json_list(text: str):
@@ -122,6 +122,14 @@ def fillna(data: pd.DataFrame) -> pd.DataFrame:
         data[col] = series_fillna(data[col])
     return data
 
+def sanitize_columns(df: pd.DataFrame) -> pd.DataFrame:
+    """Ensure all column names are valid strings (no special chars)"""
+    df.columns = [
+        str(c).replace(" ", "_").replace("(", "_").replace(")", "_").replace("*", "star")
+        for c in df.columns
+    ]
+    return df
+
 
 def encode_categorical(data: pd.DataFrame) -> pd.DataFrame:
     categorical_features = list(data.select_dtypes(exclude=["number"]))
@@ -171,5 +179,5 @@ def binning(data: pd.DataFrame,
             except Exception as e:
                 logger.warning(f"Binning failed for feature '{col}': {e}")
                 raise e
-    
+
     return data

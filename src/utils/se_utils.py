@@ -92,6 +92,17 @@ def generation(data_hot: pd.DataFrame,
             aug_data_test = aug_data_all.iloc[len(data_hot):].reset_index(drop=True)
             cand_features.extend(new_agg_features)
         else:
+            # First, sanitize and fillna for extracted new features.
+            aug_data_hot[cand_features] = common.fillna(aug_data_hot[cand_features])
+            aug_data_test[cand_features] = common.fillna(aug_data_test[cand_features])
+            aug_data_hot = common.sanitize_columns(aug_data_hot)
+            aug_data_test = common.sanitize_columns(aug_data_test)
+
+            cand_features = [
+                str(c).replace(" ", "_").replace("(", "_").replace(")", "_").replace("*", "star")
+                for c in cand_features
+            ]
+            
             # Use openfe to aggregate features.
             ofe = OpenFE()
             ofe.fit(data=aug_data_hot.drop(columns=[params.target]), label=aug_data_hot[params.target])
