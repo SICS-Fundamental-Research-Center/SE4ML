@@ -1,5 +1,7 @@
 EXP_QUEUE:
-  - test_llm_impact
+  - test_anon
+  # - test_base_impact
+  # - test_llm_impact
   # - test_feat_semantic
   # - vary_data_baseline
   # - vary_model_baseline
@@ -12,18 +14,42 @@ EXP_QUEUE:
 
 
 EXP_POOL:
+  test_anon:
+    DATASET:
+      - school
+      - school_anon
+    BASELINE:
+      - se
+    ML_MODEL:
+      - LinearModel
+    SELECTION_BUDGET:
+      - 5
+  test_base_impact:
+    DATASET:
+      - school
+    BASELINE:
+      # - se_wo_agg
+      - se
+    ML_MODEL:
+      - LinearModel
+    SELECTION_BUDGET:
+      - 5
+    # PREFILTERING_EPSILON:
+    #   - 50000
+    BASE_SCHEMA:
+      # - empty_base
+      - varyR_1
   test_llm_impact:
     DATASET:
       # - school
-      - bioresponse
+      # - bioresponse
       # - eyemove
-      # - miniboone
+      - miniboone
     BASELINE:
-      - se
+      # - se
       - se_wo_agg
-      - se_wo_llm_suggestion
-      - se_wo_llm
-      # - openfe
+      # - se_wo_llm_suggestion
+      # - se_wo_llm
     ML_MODEL:
       - LinearModel
   test_feat_semantic:

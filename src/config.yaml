@@ -85,6 +85,21 @@ DATASET_POOL:
     BASE_SCHEMA_MODE_POOL:
       empty_base: ["class"]
       custom_1: ["DBN","School_Name","School_Type","Total_Parent_Response_Rate","Total_Teacher_Response_Rate","Total_Student_Response_Rate","class"]
+      varyR_1: [class,Total_Engagement_Score,Total_Academic_Expectations_Score,Total_Communication_Score,Total_Safety_and_Respect_Score]
+  school_anon:
+    DATA_FILE: main.csv
+    META_DATA_FILE: meta.json
+    META_ATTR_FILE: meta_attr.csv
+    TARGET: col_a2f2ed4f_6
+    AUTOFEAT_BASE_TABLE: base.csv
+    PK: col_2193fe17_0
+    QUANTILE_THRESHOLD: 0.1
+    LASSO_MAX_ITER: 1000
+    MAX_LLM_SAMPLE: 50
+    BASE_SCHEMA_MODE: custom_1
+    BASE_SCHEMA_MODE_POOL:
+      empty_base: [col_a2f2ed4f_6]
+      custom_1: [col_2193fe17_0,col_f22c3520_1,col_c46f7cf5_2,col_d6516c2f_3,col_754fd917_4,col_8d43daef_5,col_a2f2ed4f_6]
   Tmall:
     DATA_FILE: main.csv
     META_DATA_FILE: meta.json
