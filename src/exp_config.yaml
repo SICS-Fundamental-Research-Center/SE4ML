@@ -1,5 +1,7 @@
 EXP_QUEUE:
-  - test_anon
+  - test_caafe_vary_dataset
+  - test_caafe_vary_model
+  # - test_anon
   # - test_base_impact
   # - test_llm_impact
   # - test_feat_semantic
@@ -14,6 +16,29 @@ EXP_QUEUE:
 
 
 EXP_POOL:
+  test_caafe_vary_dataset:
+    DATASET:
+      - school
+      - bioresponse
+      - eyemove
+      - jannis
+      - miniboone
+    BASELINE:
+      - caafe
+    ML_MODEL:
+      - LinearModel
+  test_caafe_vary_model:
+    DATASET:
+      - school
+    BASELINE:
+      - caafe
+    ML_MODEL:
+      - LinearModel
+      - XGBoost
+      - RandomForest
+      - LightGBM
+      - NeuralNetTorch
+      - FTTransformer
   test_anon:
     DATASET:
       - school
