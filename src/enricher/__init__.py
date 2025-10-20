@@ -18,3 +18,4 @@ from .enricher_se_wo_llm_suggestion import EnricherSEwoLLMSuggestion
 from .enricher_se_wo_rf_suggestion import EnricherSEwoRFSuggestion
 from .enricher_se_wo_sample_gen import EnricherSEwoSampleGen
 from .enricher_se_wo_sample_sel import EnricherSEwoSampleSel
+from .enricher_se_w_expert_aggregation import EnricherSEwExpertAggregation

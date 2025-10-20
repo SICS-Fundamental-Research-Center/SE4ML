@@ -25,6 +25,7 @@ class SEParams:
         self.enable_extraction = self.config.get("ENABLE_EXTRACTION")
         self.enable_aggregation = self.config.get("ENABLE_AGGREGATION")
         self.enable_llm_aggregation = self.config.get("ENABLE_LLM_AGGREGATION")
+        self.enable_expert_aggregation = self.config.get("ENABLE_EXPERT_AGGREGATION")
         
         # Dataset parameters.
         self.dataset_name = self.config.get("DATASET")

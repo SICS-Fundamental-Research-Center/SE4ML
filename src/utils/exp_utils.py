@@ -23,6 +23,7 @@ from enricher import (
     EnricherSEwoRFSuggestion,
     EnricherSEwoSampleGen,
     EnricherSEwoSampleSel,
+    EnricherSEwExpertAggregation,
 )
 
 
@@ -80,6 +81,7 @@ def eval_enrich(config_path: str,
         "se_wo_rf": EnricherSEwoRFSuggestion,
         "se_wo_sample_gen": EnricherSEwoSampleGen,
         "se_wo_sample_sel": EnricherSEwoSampleSel,
+        "se_w_expert_agg": EnricherSEwExpertAggregation,
     }
 
     for exp_item, exp_enums in config_enums.items():
@@ -129,11 +131,11 @@ def eval_enrich(config_path: str,
                 enricher.report()
             except Exception as e:
                 raise e
-                # exp_records["pre_score"].append("0.0")
-                # exp_records["post_score"].append("0.0")
-                # exp_records["improvement"].append("0.0")
-                # exp_records["time"].append("0.0")
-                # exp_records["spec"].append(exp_signature)
+                exp_records["pre_score"].append("0.0")
+                exp_records["post_score"].append("0.0")
+                exp_records["improvement"].append("0.0")
+                exp_records["time"].append("0.0")
+                exp_records["spec"].append(exp_signature)
     
         exp_df = pd.DataFrame(exp_records)
         if not os.path.exists("exp_report"):

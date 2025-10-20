@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 
 import os
+import json
 from . import se_generation, SEParams, se_selection, common
 import pandas as pd
 import logging
@@ -72,12 +73,22 @@ def generation(data_hot: pd.DataFrame,
 
     if params.enable_aggregation:
         if params.enable_llm_aggregation:
-            # 3. Feature aggregation.
-            agg_ops = se_generation.get_aggregation_operators(
-                sampled_data=sampled_set[:params.max_llm_sample], 
-                data_schema=base_schema + cand_features,
-                params=params
-            )
+            agg_ops = None
+            if params.enable_expert_aggregation:
+                # Load the expert aggregation operators.
+                agg_ops_path = os.path.join(params.data_home, "agg_operations.json")
+                assert os.path.exists(agg_ops_path), \
+                    "Expert aggregation operators not found."
+                logger.info("Loading expert aggregation operators.")
+                with open(agg_ops_path, "r") as f:
+                    agg_ops = json.load(f)
+            else:
+                # 3. Feature aggregation.
+                agg_ops = se_generation.get_aggregation_operators(
+                    sampled_data=sampled_set[:params.max_llm_sample], 
+                    data_schema=base_schema + cand_features,
+                    params=params
+                )
 
             # 4. Data population.
             all_df = pd.concat([data_hot, data_test], axis=0, ignore_index=True)
