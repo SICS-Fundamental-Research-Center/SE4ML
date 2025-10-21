@@ -1,6 +1,8 @@
 EXP_QUEUE:
-  - test_caafe_vary_dataset
-  - test_caafe_vary_model
+  - test_tmall
+  # - test_expert_agg
+  # - test_caafe_vary_dataset
+  # - test_caafe_vary_model
   # - test_anon
   # - test_base_impact
   # - test_llm_impact
@@ -16,6 +18,16 @@ EXP_QUEUE:
 
 
 EXP_POOL:
+  test_expert_agg:
+    DATASET:
+      - miniboone
+    BASELINE:
+      # - se
+      - se_w_expert_agg
+    ML_MODEL:
+      - LinearModel
+    SELECTION_BUDGET:
+      - 5
   test_caafe_vary_dataset:
     DATASET:
       - school
@@ -33,11 +45,11 @@ EXP_POOL:
     BASELINE:
       - caafe
     ML_MODEL:
-      - LinearModel
-      - XGBoost
-      - RandomForest
-      - LightGBM
-      - NeuralNetTorch
+      # - LinearModel
+      # - XGBoost
+      # - RandomForest
+      # - LightGBM
+      # - NeuralNetTorch
       - FTTransformer
   test_anon:
     DATASET:
@@ -90,18 +102,19 @@ EXP_POOL:
       - XGBoost
   test_tmall:
     DATASET:
-      - Tmall
+      - Tmall-50k
+      # - Tmall-full
     BASELINE:
-      - se
+      - openfe
     ML_MODEL:
-      # - LinearModel
-      - XGBoost
+      - LinearModel
+      # - XGBoost
       # - RandomForest
       # - LightGBM
       # - NeuralNetTorch
       # - FTTransformer
     BASE_SCHEMA:
-      - custom_1
+      # - custom_1
       - full
   vary_data_baseline:
     DATASET:

@@ -11,6 +11,7 @@ ENABLE_RF_SUGGESTION: True
 ENABLE_EXTRACTION: True
 ENABLE_AGGREGATION: True
 ENABLE_LLM_AGGREGATION: True
+ENABLE_EXPERT_AGGREGATION: False
 
 # DATASET
 DATASET: german
@@ -100,7 +101,7 @@ DATASET_POOL:
     BASE_SCHEMA_MODE_POOL:
       empty_base: [col_a2f2ed4f_6]
       custom_1: [col_2193fe17_0,col_f22c3520_1,col_c46f7cf5_2,col_d6516c2f_3,col_754fd917_4,col_8d43daef_5,col_a2f2ed4f_6]
-  Tmall:
+  Tmall-50k:
     DATA_FILE: main.csv
     META_DATA_FILE: meta.json
     META_ATTR_FILE: meta_attr.csv
@@ -113,7 +114,22 @@ DATASET_POOL:
     BASE_SCHEMA_MODE: custom_1
     BASE_SCHEMA_MODE_POOL:
       empty_base: ["label"]
-      full: ["user_id","merchant_id","age_range","gender","item_id","cat_id","seller_id","brand_id","time_stamp","action_type","label"]
+      full: ["user_id","merchant_id","age_range","gender","item_id","cat_id","brand_id","time_stamp","action_type","label"]
+      custom_1: ["user_id","merchant_id","label"]
+  Tmall-full:
+    DATA_FILE: main.csv
+    META_DATA_FILE: meta.json
+    META_ATTR_FILE: meta_attr.csv
+    TARGET: label
+    AUTOFEAT_BASE_TABLE: train_foramt1.csv
+    PK: None
+    QUANTILE_THRESHOLD: 0.1
+    LASSO_MAX_ITER: 1000
+    MAX_LLM_SAMPLE: 50
+    BASE_SCHEMA_MODE: custom_1
+    BASE_SCHEMA_MODE_POOL:
+      empty_base: ["label"]
+      full: ["user_id","merchant_id","age_range","gender","item_id","cat_id","brand_id","time_stamp","action_type","label"]
       custom_1: ["user_id","merchant_id","label"]
   
 
