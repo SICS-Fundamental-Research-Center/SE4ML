@@ -32,7 +32,17 @@ DATASET_POOL:
     MAX_LLM_SAMPLE: 80
     BASE_SCHEMA_MODE: custom_1
     BASE_SCHEMA_MODE_POOL:
+      empty_base: ["target"]
       custom_1: ["target","D34","D137","D415","D190","D422","D399","D935","D176","D926","D235"]
+      varyR_n4: [target,D34,D137,D415,D190,D935,D176]
+      varyR_n2: [target,D34,D137,D415,D190,D935,D176,D422,D399]
+      varyR_0:  [target,D34,D137,D415,D190,D422,D399,D935,D176,D926,D235,D469]
+      varyR_1:  [target,D34,D137,D415,D190,D422,D399,D935,D176,D926,D235,D469,D88]
+      varyR_2:  [target,D34,D137,D415,D190,D422,D399,D935,D176,D926,D235,D469,D88,D66]
+      varyR_3:  [target,D34,D137,D415,D190,D422,D399,D935,D176,D926,D235,D469,D88,D66,D158]
+      varyR_3x: [target,D34,D137,D415,D190,D422,D399,D935,D176,D926,D235,D469,D88,D66,D21]
+      varyR_4:  [target,D34,D137,D415,D190,D422,D399,D935,D176,D926,D235,D469,D88,D66,D104,D158]
+      varyR_5:  [target,D34,D137,D415,D190,D422,D399,D935,D176,D926,D235,D469,D88,D66,D104,D158,D166]
   eyemove:
     DATA_FILE: main.csv
     META_DATA_FILE: meta.json
@@ -86,7 +96,13 @@ DATASET_POOL:
     BASE_SCHEMA_MODE_POOL:
       empty_base: ["class"]
       custom_1: ["DBN","School_Name","School_Type","Total_Parent_Response_Rate","Total_Teacher_Response_Rate","Total_Student_Response_Rate","class"]
-      varyR_1: [class,Total_Engagement_Score,Total_Academic_Expectations_Score,Total_Communication_Score,Total_Safety_and_Respect_Score]
+      varyR_0: ["class","Total_Engagement_Score","Total_Academic_Expectations_Score","Total_Communication_Score"]
+      varyR_01: ["class","Total_Engagement_Score","Total_Academic_Expectations_Score","Total_Communication_Score","Total_Safety_and_Respect_Score","Location_Code","principal","LOCATION_NAME"]
+      varyR_1: ["DBN","School_Name","School_Type","Total_Parent_Response_Rate","Total_Teacher_Response_Rate","Total_Student_Response_Rate","class","Total_Engagement_Score"] 
+      varyR_2: ["DBN","School_Name","School_Type","Total_Parent_Response_Rate","Total_Teacher_Response_Rate","Total_Student_Response_Rate","class","Total_Engagement_Score","Total_Academic_Expectations_Score"] 
+      varyR_3: ["DBN","School_Name","School_Type","Total_Parent_Response_Rate","Total_Teacher_Response_Rate","Total_Student_Response_Rate","class","Total_Engagement_Score","Total_Academic_Expectations_Score","Total_Communication_Score"] 
+      varyR_4: ["DBN","School_Name","School_Type","Total_Parent_Response_Rate","Total_Teacher_Response_Rate","Total_Student_Response_Rate","class","Total_Engagement_Score","Total_Academic_Expectations_Score","Total_Communication_Score","Total_Safety_and_Respect_Score"]
+      varyR_x: [class,Total_Engagement_Score,Total_Academic_Expectations_Score,Total_Communication_Score,Total_Safety_and_Respect_Score,Location_Code,LOCATION_NAME,principal]
   school_anon:
     DATA_FILE: main.csv
     META_DATA_FILE: meta.json

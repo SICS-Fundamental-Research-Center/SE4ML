@@ -1,10 +1,10 @@
 EXP_QUEUE:
-  - test_tmall
+  # - test_tmall
   # - test_expert_agg
   # - test_caafe_vary_dataset
   # - test_caafe_vary_model
   # - test_anon
-  # - test_base_impact
+  - test_base_impact
   # - test_llm_impact
   # - test_feat_semantic
   # - vary_data_baseline
@@ -22,10 +22,14 @@ EXP_POOL:
     DATASET:
       - miniboone
     BASELINE:
-      # - se
-      - se_w_expert_agg
+      - se
+      # - se_wo_agg
+      # - se_w_expert_agg
+      # - se_wo_llm
     ML_MODEL:
       - LinearModel
+    # LLM_MODEL:
+    #   - Qwen3-32B
     SELECTION_BUDGET:
       - 5
   test_caafe_vary_dataset:
@@ -63,10 +67,11 @@ EXP_POOL:
       - 5
   test_base_impact:
     DATASET:
-      - school
+      - bioresponse
     BASELINE:
       # - se_wo_agg
       - se
+      # - se_w_expert_agg
     ML_MODEL:
       - LinearModel
     SELECTION_BUDGET:
@@ -75,7 +80,15 @@ EXP_POOL:
     #   - 50000
     BASE_SCHEMA:
       # - empty_base
-      - varyR_1
+      # - custom_1
+      # - varyR_n4
+      - varyR_n2
+      # - varyR_0
+      # - varyR_1
+      # - varyR_2
+      # - varyR_3
+      # - varyR_4
+      # - varyR_5
   test_llm_impact:
     DATASET:
       # - school
