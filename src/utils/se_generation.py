@@ -235,7 +235,8 @@ def external_feat_extraction(
 
 def get_aggregation_operators(sampled_data: pd.DataFrame,
                               data_schema: list,
-                              params: SEParams) -> list:
+                              params: SEParams,
+                              examples: str=None) -> list:
     logger.info("Starting feature aggregation...")
     
     # Load the LLM cache if it exists.
@@ -263,7 +264,7 @@ def get_aggregation_operators(sampled_data: pd.DataFrame,
 
     # Prepare the prompt for feature aggregation.
     # TODO: Test the new prompt.
-    agg_prompt = prompts.PROMPTS["FEAT_AGG_3"].format(
+    agg_prompt = prompts.PROMPTS["FEAT_AGG_4"].format(
         metadata=metadata_str,
         # meta_attrs=meta_attrs_str,
         data_samples=data_samples_str,
@@ -272,6 +273,7 @@ def get_aggregation_operators(sampled_data: pd.DataFrame,
         domain=str(agg_columns),
         data_types=str(agg_column_tpyes),
         model=params.ml_model,
+        examples=examples
     )
 
     # Call the LLM for attribute aggregation.

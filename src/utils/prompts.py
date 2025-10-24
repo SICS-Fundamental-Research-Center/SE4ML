@@ -4,6 +4,150 @@ from typing import Any
 
 PROMPTS : dict[str, Any] = {}
 
+PROMPTS["FEAT_AGG_4"] = """
+######################
+— TASK OVERVIEW —
+######################
+
+You are assisting in a **tabular-data classification task** whose feature names are mostly anonymised or encoded
+(e.g. “A_3”, “F_12”).  
+Your goal is to propose **new feature aggregation / transformation functions** that are likely to raise the
+**F1-score** of the downstream model, with special attention to the supplied hard-to-classify rows.
+
+######################
+— KEY STRATEGY —
+######################
+
+* Be **data-driven**: exploit value distributions, correlations, rarity, missingness, and interactions  
+  — do **not** assume strong semantic meaning in column names (they may, at best, be weak hints).  
+* Use the supplied **DATA_TYPES** to decide how to treat each column (numeric vs categorical).  
+* Encourage **multi-feature** (≥ 3 columns) interactions as well as unary / binary transforms.  
+* The generated features must be **model-agnostic**; if `MODEL` is supplied you *may* bias:
+  • “logistic” → linear / monotonic forms;  
+  • “xgboost” / “lgbm” → sparse flags & non-linear splits;  
+  • “mlp” / “tabnet” → allow non-linear combos and high-cardinality encodings.  
+
+######################
+— INPUTS —
+######################
+
+1. `METADATA`: optional, possibly incomplete feature descriptions  
+2. `DATA_SAMPLES`: CSV rows the current model misclassifies (hard cases)  
+3. `TARGET`: label column (must **never** appear in any new feature)  
+4. `DATA_TYPES`: dict {{column → pandas dtype}}  
+5. `DOMAIN`: list of all usable feature columns  
+6. `MODEL`: (optional) downstream model name `MODEL`
+7. `Examples`: (optional) examples of feature aggregation method.
+
+######################
+— FEATURE DESIGN STRATEGIES —
+######################
+
+### Universal  
+• `Freq(f)`, `IsRare(f)`, `Rank(f)`, `ZScore(f)`, `IsMissing(f)`, `RowNullCount()`  
+• Row-wise stats over N numeric columns: `RowSum`, `RowMean`, `RowStd`, `RowSkew`, `RowKurt`  
+• Row-wise logical flags: any-high, all-zero, any-missing, etc.
+
+### Numeric (float64 / int64)  
+• Unary: `log1p`, `sqrt`, `abs`, `sigmoid`, `round`  
+• Binary / ternary: `f1+f2`, `f1/(f2+1e-5)`, `Min(f1,f2,f3)`  
+• Group relativisation: `f - GroupMean(f | by cat)`  
+• Threshold flags: `f > median`, `f in top k%`
+
+### Categorical (object / category / low-card int)  
+• Value frequency & rarity flags  
+• N-way combos: `Combine(f1,f2,f3)`  
+• Group stats: `GroupByThenMean(num | by cats)`, `GroupByThenNUnique(cat1 | by cat2)`  
+• Within-group ranks / percentiles
+
+### Multi-Feature Aggregation
+• Row-wise stats/flags across 3 + numeric columns  
+• Joint group keys: `groupby(['f1','f2']).transform('mean')`  
+• Weighted sums (accept user-supplied weights)  
+
+### Hard-Sample Inspired  
+• Similarity count to `DATA_SAMPLES`  
+• Flags for rare value/pattern clusters over-represented in hard cases  
+
+### Model-Specific Bias  
+If `MODEL` provided, adjust transform styles as noted under **KEY STRATEGY**.
+
+######################
+— METADATA —
+######################
+{metadata}
+
+######################
+— DATA_SAMPLES —
+######################
+{data_samples}
+
+######################
+— TARGET —
+######################
+{target}
+
+######################
+— DATA_TYPES —
+######################
+{data_types}
+
+######################
+— MODEL—
+######################
+{model}
+
+######################
+— Examples—
+######################
+{examples}
+
+######################
+--- OUTPUT FORMAT ---
+######################
+
+Return a **JSON list** of Python dictionaries, each with:
+- `"name"`: A short, descriptive name of the feature
+- `"lambda"`: A valid Python lambda string that takes a DataFrame `df` and returns a Series
+
+Each lambda must:
+- Be **pandas-compatible**
+- Be self-contained and executable
+- Handle missing values and division safely (e.g., use `.fillna(0)`, `+1e-5`, `try/except`)
+
+Requirements:
+- Avoid using the target column 'target'
+- Each function must be self-contained and executable
+- Avoid division by zero and handle NaNs gracefully
+- Use `try-except` **inline inside each lambda**, not external helpers
+- Aim for diverse feature transformations: arithmetic, log/sqrt/sigmoid, group-wise stats, rankings, category combinations, missing flags, etc.
+- Return **valid JSON**: no comments, no Python syntax like `lambda x:`, and no unquoted newlines or special characters
+- Use only the following input columns: {domain}
+- Include AT LEAST {min_length} items in the list
+
+
+**Example Output**:
+[
+  {{
+    "name": "income_over_expense",
+    "lambda": "lambda df: df.apply(lambda row: row['income'] / (row['expenses'] + 1e-5) if pd.notnull(row['income']) and pd.notnull(row['expenses']) else np.nan, axis=1)"
+  }},
+  {{
+    "name": "log_age",
+    "lambda": "lambda df: np.log1p(df['age'].fillna(0))"
+  }},
+  {{
+    "name": "freq_C1",
+    "lambda": "lambda df: df['C_1'].map(df['C_1'].value_counts())"
+  }},
+  {{
+    "name": "group_mean_A3_by_B1_B2",
+    "lambda": "lambda df: df.groupby(['B_1', 'B_2'])['A_3'].transform('mean')"
+  }}
+]
+"""
+
+
 PROMPTS["FEAT_AGG_3"] = """
 ######################
 — TASK OVERVIEW —

@@ -1,6 +1,7 @@
 EXP_QUEUE:
-  - test_tmall
+  - test_new_agg
   # - test_expert_agg
+  # - test_tmall
   # - test_caafe_vary_dataset
   # - test_caafe_vary_model
   # - test_anon
@@ -18,6 +19,17 @@ EXP_QUEUE:
 
 
 EXP_POOL:
+  test_new_agg:
+    DATASET:
+      # - school
+      - bioresponse
+    BASELINE:
+      - se
+      # - openfe
+    ML_MODEL:
+      - LinearModel
+    SELECTION_BUDGET:
+      - 5
   test_expert_agg:
     DATASET:
       - miniboone
