@@ -1,10 +1,10 @@
 EXP_QUEUE:
-  # - test_tmall
+  - test_tmall
   # - test_expert_agg
   # - test_caafe_vary_dataset
   # - test_caafe_vary_model
   # - test_anon
-  - test_base_impact
+  # - test_base_impact
   # - test_llm_impact
   # - test_feat_semantic
   # - vary_data_baseline
@@ -80,9 +80,9 @@ EXP_POOL:
     #   - 50000
     BASE_SCHEMA:
       # - empty_base
-      # - custom_1
+      - custom_1
       # - varyR_n4
-      - varyR_n2
+      # - varyR_n2
       # - varyR_0
       # - varyR_1
       # - varyR_2
@@ -115,10 +115,10 @@ EXP_POOL:
       - XGBoost
   test_tmall:
     DATASET:
-      - Tmall-50k
-      # - Tmall-full
+      # - Tmall-50k
+      - Tmall-full
     BASELINE:
-      - openfe
+      - se
     ML_MODEL:
       - LinearModel
       # - XGBoost
@@ -127,8 +127,8 @@ EXP_POOL:
       # - NeuralNetTorch
       # - FTTransformer
     BASE_SCHEMA:
-      # - custom_1
-      - full
+      - custom_1
+      # - full
   vary_data_baseline:
     DATASET:
       - school

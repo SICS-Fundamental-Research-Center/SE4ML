@@ -429,26 +429,43 @@ def compute_normalized_mutual_info(
     return nmi
 
 
-def compute_cmi(df: pd.DataFrame, 
+def compute_cmi(df: pd.DataFrame,
                 feature: str,
                 target: str,
                 cond: list,
                 num_bins: int,
-                ref_dict: dict) -> tuple[float,dict]:
+                ref_dict: dict,
+                sample_size: int = None) -> tuple[float,dict]:
 
     """
     CMI(feature; target | cond) :=
-        MI(feature; target) - 
+        MI(feature; target) -
         1/|cond| * sum_{c in cond} MI(feature; c)
 
     This is an approximation and can be negative.
+
+    Args:
+        df: Input DataFrame
+        feature: Feature column name
+        target: Target column name
+        cond: List of conditioning features
+        num_bins: Number of bins for discretization
+        ref_dict: Reference dictionary for cached MI values
+        sample_size: Maximum number of rows to sample for computation.
+                    If None, use all data. Performance optimization for large datasets.
     """
+
+    # Apply sampling if sample_size is specified and DataFrame is larger
+    if sample_size is not None and len(df) > sample_size:
+        df_sample = df.sample(n=sample_size, random_state=42)  # Fixed seed for reproducibility
+    else:
+        df_sample = df
 
     mi_dict = {}
 
     # TODO: TEST compute normalized_mutual_info_score
     if (feature, target) not in ref_dict:
-        cmi = compute_normalized_mutual_info(df=df, feature=feature, target=target, bins=num_bins)
+        cmi = compute_normalized_mutual_info(df=df_sample, feature=feature, target=target, bins=num_bins)
         mi_dict[(feature, target)] = cmi
     else:
         cmi = ref_dict[(feature, target)]
@@ -461,7 +478,7 @@ def compute_cmi(df: pd.DataFrame,
         if (feature, c) in ref_dict:
             norm_mi = ref_dict[(feature, c)]
         else:
-            norm_mi = compute_normalized_mutual_info(df=df, feature=feature, target=c, bins=num_bins)
+            norm_mi = compute_normalized_mutual_info(df=df_sample, feature=feature, target=c, bins=num_bins)
             mi_dict[(feature,c)] = norm_mi
         bias += norm_mi
     # TODO: len(cond) --> 2 (if binary)
@@ -506,7 +523,7 @@ def perfilter(df: pd.DataFrame,
         highest_cmi, best_feat = -np.inf, None
         for feat in cand_features:
             cond = base_features + qualified_features
-            cmi, new_dict = compute_cmi(df=df, feature=feat, target=params.target, cond=cond, num_bins=params.num_bins, ref_dict=mi_dict)
+            cmi, new_dict = compute_cmi(df=df, feature=feat, target=params.target, cond=cond, num_bins=params.num_bins, ref_dict=mi_dict, sample_size=params.cmi_sample_size)
             mi_dict.update(new_dict)
             if cmi > highest_cmi:
                 highest_cmi = cmi

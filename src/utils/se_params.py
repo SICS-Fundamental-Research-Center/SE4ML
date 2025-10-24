@@ -99,6 +99,7 @@ class SEParams:
             self.ml_model_config = {}
 
         self.max_sample_size = self.config.get("MAX_SAMPLE_SIZE")
+        self.cmi_sample_size = self.config.get("CMI_SAMPLE_SIZE")
         self.enable_binning_models = self.config.get("ENABLE_BINNING_MODELS")
 
         # Generation parameters.
@@ -125,7 +126,7 @@ class SEParams:
             f"{self.gen_sampling_temperature}_{self.prefiltering_epsilon}_"
             f"{self.aggregation_lower_bar}_{self.selection_budget}_"
             f"{self.rf_suggestion_budget}_{self.llm_suggestion_budget}_"
-            f"{self.max_sample_size}_{self.random_seed}_"
+            f"{self.max_sample_size}_{self.cmi_sample_size}_{self.random_seed}_"
             f"{self.enable_error_based_sampling_generation}_"
             f"{self.enable_error_based_sampling_selection}_"
             f"{self.enable_llm_suggestion}_"
