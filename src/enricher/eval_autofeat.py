@@ -34,6 +34,16 @@ dataset_configs = [
         "base_table": "base",
         "target": "class",
     },
+    {
+        "repo": "Tmall-50k",
+        "base_table": "discretized",
+        "target": "label",
+    },
+    {
+        "repo": "Tmall-full",
+        "base_table": "discretized",
+        "target": "label",
+    },
 ]
 
 
