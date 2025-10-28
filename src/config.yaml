@@ -160,7 +160,7 @@ DATASET_POOL:
     BASE_SCHEMA_MODE: custom_1
     BASE_SCHEMA_MODE_POOL:
       empty_base: [label]
-      full: [tconst,titleType,primaryTitle,originalTitle,isAdult,startYear,endYear,runtimeMinutes,genres,numVotes,directors,writers,parentTconst,seasonNumber,episodeNumber,worker1,category1,worker2,category2,worker3,category3,label]
+      full: [tconst,titleType,primaryTitle,originalTitle,isAdult,startYear,endYear,runtimeMinutes,genres,numVotes,label,crew_directors,crew_writers,parentTconst,seasonNumber,episodeNumber,genre1,genre2,genre3,director1_nconst,director1_birth_year,writer1_nconst,writer1_birth_year,producer1_nconst,producer1_birth_year,actor1_nconst,actor1_birth_year,actor2_nconst,actor2_birth_year,actor3_nconst,actor3_birth_year]
       custom_1: [tconst,titleType,primaryTitle,originalTitle,isAdult,startYear,endYear,runtimeMinutes,genres,label]
   
 
