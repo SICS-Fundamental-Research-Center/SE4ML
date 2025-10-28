@@ -74,26 +74,26 @@ def generation(data_hot: pd.DataFrame,
 
     if params.enable_aggregation:
 
-        # 1. Run openfe to generate aggregated features and their operators string.
-        aug_data_hot[cand_features] = common.fillna(aug_data_hot[cand_features])
-        aug_data_test[cand_features] = common.fillna(aug_data_test[cand_features])
-        aug_data_hot = common.sanitize_columns(aug_data_hot)
-        aug_data_test = common.sanitize_columns(aug_data_test)
+        # # 1. Run openfe to generate aggregated features and their operators string.
+        # aug_data_hot[cand_features] = common.fillna(aug_data_hot[cand_features])
+        # aug_data_test[cand_features] = common.fillna(aug_data_test[cand_features])
+        # aug_data_hot = common.sanitize_columns(aug_data_hot)
+        # aug_data_test = common.sanitize_columns(aug_data_test)
 
-        ofe = OpenFE()
-        ofe.fit(data=aug_data_hot.drop(columns=[params.target]), label=aug_data_hot[params.target])
-        ori_feats = aug_data_hot.columns
-        aug_data_hot, aug_data_test = ofe_transform(
-            aug_data_hot, aug_data_test, 
-            ofe.new_features_list[:params.selection_budget],
-            n_jobs=1
-        )
-        openfe_new_feats = aug_data_hot.columns[-len(aug_data_hot.columns)+len(ori_feats):]
-        aug_data_hot[openfe_new_feats] = common.fillna(aug_data_hot[openfe_new_feats])
-        aug_data_test[openfe_new_feats] = common.fillna(aug_data_test[openfe_new_feats])
-        openfe_features_hot_df = aug_data_hot[openfe_new_feats]
-        openfe_features_test_df = aug_data_test[openfe_new_feats]
-        operator_string = get_openfe_operators_string(ofe.new_features_list[:params.selection_budget])
+        # ofe = OpenFE()
+        # ofe.fit(data=aug_data_hot.drop(columns=[params.target]), label=aug_data_hot[params.target])
+        # ori_feats = aug_data_hot.columns
+        # aug_data_hot, aug_data_test = ofe_transform(
+        #     aug_data_hot, aug_data_test, 
+        #     ofe.new_features_list[:params.selection_budget],
+        #     n_jobs=1
+        # )
+        # openfe_new_feats = aug_data_hot.columns[-len(aug_data_hot.columns)+len(ori_feats):]
+        # aug_data_hot[openfe_new_feats] = common.fillna(aug_data_hot[openfe_new_feats])
+        # aug_data_test[openfe_new_feats] = common.fillna(aug_data_test[openfe_new_feats])
+        # openfe_features_hot_df = aug_data_hot[openfe_new_feats]
+        # openfe_features_test_df = aug_data_test[openfe_new_feats]
+        # operator_string = get_openfe_operators_string(ofe.new_features_list[:params.selection_budget])
 
         # 2. Run LLM to generate aggregated features and their operators string.
         if params.enable_llm_aggregation:
@@ -112,7 +112,7 @@ def generation(data_hot: pd.DataFrame,
                     sampled_data=sampled_set[:params.max_llm_sample], 
                     data_schema=base_schema + cand_features,
                     params=params,
-                    examples=operator_string
+                    # examples=operator_string
                 )
 
             # 4. Data population.
@@ -128,10 +128,10 @@ def generation(data_hot: pd.DataFrame,
             aug_data_test = aug_data_all.iloc[len(data_hot):].reset_index(drop=True)
             cand_features.extend(new_agg_features)
 
-            # Concatenate openfe features and new aggregated features.
-            aug_data_hot = pd.concat([aug_data_hot, openfe_features_hot_df], axis=1)
-            aug_data_test = pd.concat([aug_data_test, openfe_features_test_df], axis=1)
-            cand_features.extend(openfe_new_feats)
+            # # Concatenate openfe features and new aggregated features.
+            # aug_data_hot = pd.concat([aug_data_hot, openfe_features_hot_df], axis=1)
+            # aug_data_test = pd.concat([aug_data_test, openfe_features_test_df], axis=1)
+            # cand_features.extend(openfe_new_feats)
 
 
     all_aug_df = pd.concat([aug_data_hot, aug_data_test], axis=0, ignore_index=True)

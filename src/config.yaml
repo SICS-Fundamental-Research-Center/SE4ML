@@ -147,6 +147,21 @@ DATASET_POOL:
       empty_base: ["label"]
       full: ["user_id","merchant_id","age_range","gender","item_id","cat_id","brand_id","time_stamp","action_type","label"]
       custom_1: ["user_id","merchant_id","label"]
+  IMDb:
+    DATA_FILE: main.csv
+    META_DATA_FILE: meta.json
+    META_ATTR_FILE: meta_attr.csv
+    TARGET: label
+    AUTOFEAT_BASE_TABLE: title.basics.tsv
+    PK: tconst
+    QUANTILE_THRESHOLD: 0.1
+    LASSO_MAX_ITER: 1000
+    MAX_LLM_SAMPLE: 50
+    BASE_SCHEMA_MODE: custom_1
+    BASE_SCHEMA_MODE_POOL:
+      empty_base: [label]
+      full: [tconst,titleType,primaryTitle,originalTitle,isAdult,startYear,endYear,runtimeMinutes,genres,numVotes,directors,writers,parentTconst,seasonNumber,episodeNumber,worker1,category1,worker2,category2,worker3,category3,label]
+      custom_1: [tconst,titleType,primaryTitle,originalTitle,isAdult,startYear,endYear,runtimeMinutes,genres,label]
   
 
 # LLM CONFIG
