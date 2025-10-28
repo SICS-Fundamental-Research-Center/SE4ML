@@ -19,7 +19,7 @@ SE_ROOT = os.path.join(PROJECT_ROOT, "src")
 sys.path.insert(0, SE_ROOT)
 
 class ProjectProfiler:
-    def __init__(self, time_limit: int = 600):  # 10 minutes default
+    def __init__(self, time_limit: int = 10000):
         self.time_limit = time_limit
         self.start_time = 0
         self.project_files = self._get_project_files()
@@ -159,8 +159,8 @@ def main():
     import argparse
 
     parser = argparse.ArgumentParser(description='Profile SE4ML project performance')
-    parser.add_argument('--time-limit', type=int, default=600,
-                       help='Time limit in seconds (default: 600 = 10 minutes)')
+    parser.add_argument('--time-limit', type=int, default=10000,
+                       help='Time limit in seconds (default: 10000 seconds)')
 
     args = parser.parse_args()
 
