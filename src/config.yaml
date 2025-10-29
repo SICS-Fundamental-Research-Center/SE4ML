@@ -162,6 +162,21 @@ DATASET_POOL:
       empty_base: [label]
       full: [tconst,titleType,primaryTitle,originalTitle,isAdult,startYear,endYear,runtimeMinutes,genres,numVotes,label,crew_directors,crew_writers,parentTconst,seasonNumber,episodeNumber,genre1,genre2,genre3,director1_nconst,director1_birth_year,writer1_nconst,writer1_birth_year,producer1_nconst,producer1_birth_year,actor1_nconst,actor1_birth_year,actor2_nconst,actor2_birth_year,actor3_nconst,actor3_birth_year]
       custom_1: [tconst,titleType,primaryTitle,originalTitle,isAdult,startYear,endYear,runtimeMinutes,genres,label]
+  InstaCart:
+    DATA_FILE: sample_main.csv
+    META_DATA_FILE: meta.json
+    META_ATTR_FILE: meta_attr.csv
+    TARGET: reordered
+    AUTOFEAT_BASE_TABLE: main.csv
+    PK: order_id
+    QUANTILE_THRESHOLD: 0.1
+    LASSO_MAX_ITER: 1000
+    MAX_LLM_SAMPLE: 50
+    BASE_SCHEMA_MODE: custom_1
+    BASE_SCHEMA_MODE_POOL:
+      empty_base: [reordered]
+      full: [order_id,product_id,add_to_cart_order,reordered,user_id,eval_set,order_number,order_dow,order_hour_of_day,days_since_prior_order,product_name,aisle_id,department_id,aisle,department]
+      custom_1: [order_id,product_id,add_to_cart_order,reordered]
   
 
 # LLM CONFIG
