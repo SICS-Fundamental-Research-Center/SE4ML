@@ -149,8 +149,8 @@ class EnricherBase:
             # assert k in eval_schema, f"Primary key {k} not in evaluation schema."
             if k in eval_schema:
                 eval_schema.remove(k)
-        self.pre_score = self.eval(self.data_hot_aug[eval_schema], 
-                                   self.data_test_aug[eval_schema], method, "pre")
+        self.pre_score = self.eval(self.data_hot[eval_schema], 
+                                   self.data_test[eval_schema], method, "pre")
         return self.pre_score
 
     def post_eval(self, method) -> float:
