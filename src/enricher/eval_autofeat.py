@@ -44,6 +44,11 @@ dataset_configs = [
         "base_table": "discretized",
         "target": "label",
     },
+    {
+        "repo": "InstaCart",
+        "base_table": "order_products__train",
+        "target": "reordered",
+    },
 ]
 
 

@@ -163,11 +163,11 @@ DATASET_POOL:
       full: [tconst,titleType,primaryTitle,originalTitle,isAdult,startYear,endYear,runtimeMinutes,genres,numVotes,label,crew_directors,crew_writers,parentTconst,seasonNumber,episodeNumber,genre1,genre2,genre3,director1_nconst,director1_birth_year,writer1_nconst,writer1_birth_year,producer1_nconst,producer1_birth_year,actor1_nconst,actor1_birth_year,actor2_nconst,actor2_birth_year,actor3_nconst,actor3_birth_year]
       custom_1: [tconst,titleType,primaryTitle,originalTitle,isAdult,startYear,endYear,runtimeMinutes,genres,label]
   InstaCart:
-    DATA_FILE: sample_main.csv
+    DATA_FILE: main.csv
     META_DATA_FILE: meta.json
     META_ATTR_FILE: meta_attr.csv
     TARGET: reordered
-    AUTOFEAT_BASE_TABLE: main.csv
+    AUTOFEAT_BASE_TABLE: order_products__train.csv
     PK: order_id
     QUANTILE_THRESHOLD: 0.1
     LASSO_MAX_ITER: 1000

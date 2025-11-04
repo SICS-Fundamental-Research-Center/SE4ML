@@ -1,6 +1,5 @@
 EXP_QUEUE:
   - test_instacart
-  # - test_imdb
   # - test_new_agg
   # - test_expert_agg
   # - test_tmall
@@ -23,26 +22,21 @@ EXP_QUEUE:
 EXP_POOL:
   test_instacart:
     DATASET:
-      - InstaCart
+      # - jannis
+      # - bioresponse
+      # - school
+      # - eyemove
+      # - Tmall-full
+      # - InstaCart
+      - miniboone
     BASELINE:
       # - se
-      - openfe
-    ML_MODEL:
-      - LinearModel
-      # - XGBoost
-      # - RandomForest
-      # - LightGBM
-      # - NeuralNetTorch
-      # - FTTransformer
-    BASE_SCHEMA:
-      - custom_1
-      # - full
-  test_imdb:
-    DATASET:
-      - IMDb
-    BASELINE:
-      - se
       # - openfe
+      - mtr
+      # - caafe
+      # - ganblr
+      # - raft
+      # - feataug
     ML_MODEL:
       - LinearModel
       # - XGBoost
@@ -161,8 +155,8 @@ EXP_POOL:
       - XGBoost
   test_tmall:
     DATASET:
-      - Tmall-50k
-      # - Tmall-full
+      # - Tmall-50k
+      - Tmall-full
     BASELINE:
       - se
     ML_MODEL:
