@@ -38,6 +38,7 @@ The source files and the full-version paper are organized as follows:
 │   ├── config.yaml
 │   ├── enricher
 │   │   ├── enricher_base.py
+│   │   ├── enricher_caafe.py
 │   │   ├── enricher_feataug.py
 │   │   ├── enricher_ganblr.py
 │   │   ├── enricher_mtr.py
@@ -47,6 +48,7 @@ The source files and the full-version paper are organized as follows:
 │   │   ├── enricher_se_wo_aggregation.py
 │   │   ├── enricher_se_wo_extraction.py
 │   │   ├── enricher_se_wo_llm_suggestion.py
+│   │   ├── enricher_se_wo_llm.py
 │   │   ├── enricher_se_wo_rf_suggestion.py
 │   │   ├── enricher_se_wo_sample_gen.py
 │   │   ├── enricher_se_wo_sample_sel.py
@@ -65,6 +67,9 @@ The source files and the full-version paper are organized as follows:
 │       ├── se_selection.py
 │       └── se_utils.py
 ├── third_party
+│   ├── CAAFE
+│   │   └── ...
+│   ├── MTR
 │   ├── FeatAug
 │   │   └── ...
 │   ├── MTR
