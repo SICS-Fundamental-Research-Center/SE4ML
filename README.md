@@ -1,4 +1,4 @@
-# SE4ML-VLDB26
+# SE4ML
 
 Artifacts of Paper: "Enriching Schema to Improve the Accuracy of ML Classifiers"
 
