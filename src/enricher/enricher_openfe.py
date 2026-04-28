@@ -1,7 +1,12 @@
 #!/usr/bin/env python3
 
+import logging
+import os
 from .enricher_base import EnricherBase
 from openfe import OpenFE, tree_to_formula, transform
+from utils.openfe_utils import get_openfe_operators_string
+
+logger = logging.getLogger(__name__)
 
 class EnricherOpenFE(EnricherBase):
     
@@ -31,6 +36,45 @@ class EnricherOpenFE(EnricherBase):
         train_y = self.data_hot[self.target]
 
         self.ofe.fit(data=train_x, label=train_y, n_jobs=self.n_jobs)
+
+        # Display the finally selected features and their operators
+        selected_features = self.ofe.new_features_list[:self.selection_budget]
+        logger.info(f"\n{'='*70}")
+        logger.info(f"OpenFE: Selected {len(selected_features)} features (selection_budget={self.selection_budget})")
+        logger.info(f"{'='*70}")
+
+        for i, feature in enumerate(selected_features, 1):
+            formula = tree_to_formula(feature)
+            input_features = list(set(feature.get_fnode()))
+            logger.info(f"\nFeature {i}:")
+            logger.info(f"  Formula: {formula}")
+            logger.info(f"  Input features: {input_features}")
+
+        # Also print the full operator summary
+        operator_summary = get_openfe_operators_string(selected_features)
+        logger.info(f"\n{operator_summary}")
+
+        # Export operators to file
+        output_dir = "openfe_ops"
+        os.makedirs(output_dir, exist_ok=True)
+        output_file = os.path.join(output_dir, f"{self.dataset}_{self.base_schema_mode}_{self.selection_budget}.txt")
+
+        with open(output_file, "w") as f:
+            f.write(f"OpenFE: Selected {len(selected_features)} features (selection_budget={self.selection_budget})\n")
+            f.write(f"Dataset: {self.dataset}\n")
+            f.write(f"Base schema mode: {self.base_schema_mode}\n")
+            f.write(f"{'='*70}\n\n")
+
+            for i, feature in enumerate(selected_features, 1):
+                formula = tree_to_formula(feature)
+                input_features = list(set(feature.get_fnode()))
+                f.write(f"Feature {i}:\n")
+                f.write(f"  Formula: {formula}\n")
+                f.write(f"  Input features: {input_features}\n\n")
+
+            f.write(f"\n{operator_summary}\n")
+
+        logger.info(f"OpenFE operators exported to: {output_file}")
 
         self.data_hot_aug, self.data_test_aug = \
             transform(self.data_hot, self.data_test,
