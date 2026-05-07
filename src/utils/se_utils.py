@@ -96,8 +96,8 @@ def generation(data_hot: pd.DataFrame,
         # operator_string = get_openfe_operators_string(ofe.new_features_list[:params.selection_budget])
 
         # 2. Run LLM to generate aggregated features and their operators string.
+        agg_ops = None
         if params.enable_llm_aggregation:
-            agg_ops = None
             if params.enable_expert_aggregation:
                 # Load the expert aggregation operators.
                 agg_ops_path = os.path.join(params.data_home, "agg_operations.json")
@@ -114,24 +114,36 @@ def generation(data_hot: pd.DataFrame,
                     params=params,
                     # examples=operator_string
                 )
+        # Use pre-defined operators to produce aggregated features without LLM.
+        agg_ops = se_generation.enumerate_and_rank_aggregation_operators(
+            encoded_sampled_full_data=encoded_sampled_full_set,
+            base_schema=base_schema,
+            cand_features=cand_features,
+            cand_feature_budget=5,
+            params=params,
+            estimation_model="logistic_regression",
+            # estimation_model="xgboost",
+            llm_provided_ops=agg_ops
+        )
 
-            # 4. Data population.
-            all_df = pd.concat([data_hot, data_test], axis=0, ignore_index=True)
-            aug_data_all, new_agg_features = se_generation.transform(
-                df=all_df, 
-                data_schema=base_schema + cand_features,
-                feature_specs=agg_ops,
-                tag="all",
-                params=params
-            )
-            aug_data_hot = aug_data_all.iloc[:len(data_hot)].reset_index(drop=True)
-            aug_data_test = aug_data_all.iloc[len(data_hot):].reset_index(drop=True)
-            cand_features.extend(new_agg_features)
+        # 4. Data population.
+        assert agg_ops is not None
+        all_df = pd.concat([data_hot, data_test], axis=0, ignore_index=True)
+        aug_data_all, new_agg_features = se_generation.transform(
+            df=all_df, 
+            data_schema=base_schema + cand_features,
+            feature_specs=agg_ops,
+            tag="all",
+            params=params
+        )
+        aug_data_hot = aug_data_all.iloc[:len(data_hot)].reset_index(drop=True)
+        aug_data_test = aug_data_all.iloc[len(data_hot):].reset_index(drop=True)
+        cand_features.extend(new_agg_features)
 
-            # # Concatenate openfe features and new aggregated features.
-            # aug_data_hot = pd.concat([aug_data_hot, openfe_features_hot_df], axis=1)
-            # aug_data_test = pd.concat([aug_data_test, openfe_features_test_df], axis=1)
-            # cand_features.extend(openfe_new_feats)
+        # # Concatenate openfe features and new aggregated features.
+        # aug_data_hot = pd.concat([aug_data_hot, openfe_features_hot_df], axis=1)
+        # aug_data_test = pd.concat([aug_data_test, openfe_features_test_df], axis=1)
+        # cand_features.extend(openfe_new_feats)
 
 
     all_aug_df = pd.concat([aug_data_hot, aug_data_test], axis=0, ignore_index=True)

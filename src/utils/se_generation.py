@@ -233,6 +233,138 @@ def external_feat_extraction(
     return extracted_features
 
 
+def enumerate_and_rank_aggregation_operators(
+        encoded_sampled_full_data: pd.DataFrame,
+        base_schema: list,
+        cand_features: list,
+        cand_feature_budget: int,
+        params: SEParams,
+        estimation_model: str = "logistic_regression",
+        llm_provided_ops: list | None = None,
+) -> list:
+
+    from . import se_aggregation
+    from . import entropy_estimation
+
+    # (1) Integrity check: verify base_schema and cand_features are valid columns
+    data_columns = encoded_sampled_full_data.columns.tolist()
+    for col in base_schema:
+        if col not in data_columns:
+            raise ValueError(f"Base schema column '{col}' not found in data columns")
+    for col in cand_features:
+        if col not in data_columns:
+            raise ValueError(f"Candidate feature column '{col}' not found in data columns")
+
+    logger.info(f"Integrity check passed: base_schema={len(base_schema)}, cand_features={len(cand_features)}")
+    encoded_sampled_data = encoded_sampled_full_data[base_schema + cand_features].copy()
+
+    # (2) Limit candidate features to top-cand_feature_budget by entropy reduction
+    if len(cand_features) > cand_feature_budget:
+        logger.info(f"Ranking {len(cand_features)} candidate features to select top {cand_feature_budget}")
+        ranked_features = entropy_estimation.rank_features_by_entropy_reduction(
+            data=encoded_sampled_data,
+            base_features=base_schema,
+            candidate_features=cand_features,
+            target=params.target,
+            random_state=params.random_seed,
+            model_type=estimation_model,
+        )
+        top_cand_features = [feat for feat, _ in ranked_features[:cand_feature_budget]]
+        logger.info(f"Top {cand_feature_budget} candidate features: {top_cand_features}")
+    else:
+        top_cand_features = cand_features
+
+    # Determine numeric and categorical columns for operator enumeration
+    numeric_cols = []
+    categorical_cols = []
+    for col in base_schema + top_cand_features:
+        if col == params.target or col in params.pk:
+            continue
+        dtype = encoded_sampled_data[col].dtype
+        if pd.api.types.is_numeric_dtype(dtype):
+            numeric_cols.append(col)
+        else:
+            categorical_cols.append(col)
+
+    # (3) Obtain self-enumerated operators via se_aggregation.py
+    logger.info("Enumerating aggregation operators")
+    self_enumerated_ops = se_aggregation.AggregationOperatorRegistry.enumerate_operators(
+        numeric_cols=numeric_cols,
+        categorical_cols=categorical_cols,
+        all_cols=base_schema + top_cand_features,
+        target_col=params.target,
+        ops="all",
+        max_binary_pairs=6,
+        max_groupby_pairs=6
+    )
+    logger.info(f"Generated {len(self_enumerated_ops)} self-enumerated operators")
+
+    # (3.5) If llm_provided_ops is not None, append them to self-enumerated operators
+    if llm_provided_ops is not None:
+        self_enumerated_ops.extend(llm_provided_ops)
+        logger.info(f"Appended {len(llm_provided_ops)} LLM-provided operators")
+
+    # (4) Rank operators by computing entropy reduction
+    # Need to apply operators to data first to compute their entropy reduction
+    logger.info(f"Ranking {len(self_enumerated_ops)} operators by entropy reduction")
+
+    # Create a copy of data to apply operators
+    data_for_ranking = encoded_sampled_data.copy()
+    ranked_operators = []
+
+    for i, op_spec in enumerate(self_enumerated_ops):
+        try:
+            # Apply the operator to get the new feature
+            name = op_spec.get("name")
+            lambda_str = op_spec.get("lambda")
+
+            if not name or not lambda_str:
+                continue
+
+            # Skip if operator considers target
+            if f"'{params.target}'" in lambda_str or f'"{params.target}"' in lambda_str:
+                continue
+
+            # Apply lambda function
+            func = eval(lambda_str, {"np": np, "pd": pd})
+            result = func(data_for_ranking)
+
+            if isinstance(result, pd.Series):
+                # Add the feature temporarily
+                data_for_ranking[name] = result
+
+                # Compute entropy reduction
+                delta_h = entropy_estimation.compute_entropy_reduction(
+                    data=data_for_ranking,
+                    base_features=base_schema + top_cand_features,
+                    new_feature=name,
+                    target=params.target,
+                    random_state=params.random_seed,
+                    model_type=estimation_model
+                )
+
+                ranked_operators.append((op_spec, delta_h))
+                logger.info(f"Operator {name}: entropy reduction = {delta_h:.4f} ({i+1}/{len(self_enumerated_ops)})")
+
+                # Remove the temporary feature
+                data_for_ranking.drop(columns=[name], inplace=True)
+
+        except Exception as e:
+            logger.warning(f"Failed to rank operator {op_spec.get('name', 'unknown')}: {e}")
+            ranked_operators.append((op_spec, -float('inf')))
+
+    # Sort by entropy reduction (descending)
+    ranked_operators.sort(key=lambda x: x[1], reverse=True)
+
+    # Return top features
+    num_to_return = len(cand_features) if len(cand_features) > 0 else params.aggregation_lower_bar
+
+    top_operators = [op_spec for op_spec, _ in ranked_operators[:num_to_return]]
+
+    logger.info(f"Returning top {len(top_operators)} operators out of {len(ranked_operators)}")
+    return top_operators
+
+
 def get_aggregation_operators(sampled_data: pd.DataFrame,
                               data_schema: list,
                               params: SEParams,
