@@ -247,19 +247,35 @@ def selection(encoded_aug_data_hot: pd.DataFrame,
         return encoded_data_hot_aug, encoded_data_test_aug
 
 
-    selected_feats, accs = [[]], []
+    selected_dual_feats = [[[]], [[]]]
+    selected_feats, accs = [], []
     best_feats, best_acc = [], 0
     loss_table = None
     iter_num = 0
 
     for iter_num in range(params.selection_budget):
         # 1. Cross-validation.
-        acc, loss_series = se_selection.cross_validation(
+        acc_lasso, loss_series_lasso = se_selection.cross_validation(
             iter_num=iter_num,
             qualified_aug_data=encoded_aug_data_hot,
-            data_schema=base_feats + selected_feats[-1],
-            params=params
+            data_schema=base_feats + selected_dual_feats[0][-1],
+            params=params,
+            tag="lasso",
         )
+        acc_residual, loss_series_residual = se_selection.cross_validation(
+            iter_num=iter_num,
+            qualified_aug_data=encoded_aug_data_hot,
+            data_schema=base_feats + selected_dual_feats[1][-1],
+            params=params,
+            tag="residual",
+        )
+        acc, loss_series = None, None
+        if acc_lasso > acc_residual:
+            acc, loss_series = acc_lasso, loss_series_lasso
+            selected_feats.append(selected_dual_feats[0][-1])
+        else:
+            acc, loss_series = acc_residual, loss_series_residual
+            selected_feats.append(selected_dual_feats[1][-1])
 
         # Update acc and loss table.
         accs.append(acc)
@@ -309,22 +325,47 @@ def selection(encoded_aug_data_hot: pd.DataFrame,
         )
 
         # 4. Selection.
-        sels = se_selection.lasso_selection(
+        sels_lasso = se_selection.lasso_selection(
             iter_num=iter_num,
             qualified_aug_data=encoded_aug_data_hot,
             base_schema=base_feats,
             suggested_candidates=suggested_feats,
             params=params
         )
-        selected_feats.append(sels)
+
+        sels_residual = se_selection.residual_selection(
+            qualified_aug_data=encoded_aug_data_hot,
+            base_schema=base_feats,
+            prev_selected_features=selected_feats[-1],
+            suggested_candidates=suggested_feats,
+            params=params
+        )
+
+        selected_dual_feats[0].append(sels_lasso)
+        selected_dual_feats[1].append(sels_residual)
 
 
-    acc, _ = se_selection.cross_validation(
+    acc_lasso, _ = se_selection.cross_validation(
         iter_num = params.selection_budget,
         qualified_aug_data=encoded_aug_data_hot,
-        data_schema=base_feats + selected_feats[-1],
-        params=params
+        data_schema=base_feats + selected_dual_feats[0][-1],
+        params=params,
+        tag="lasso"
     )
+    acc_residual, _ = se_selection.cross_validation(
+        iter_num = params.selection_budget,
+        qualified_aug_data=encoded_aug_data_hot,
+        data_schema=base_feats + selected_dual_feats[1][-1],
+        params=params,
+        tag="residual"
+    )
+
+    if acc_lasso > acc_residual:
+        acc = acc_lasso
+        selected_feats.append(selected_dual_feats[0][-1])
+    else:
+        acc = acc_residual
+        selected_feats.append(selected_dual_feats[1][-1])
     accs.append(acc)
     if acc > best_acc:
         best_acc = acc

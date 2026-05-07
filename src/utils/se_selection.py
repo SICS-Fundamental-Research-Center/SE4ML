@@ -340,7 +340,8 @@ def feature_selection(iter_num: int,
 def cross_validation(iter_num: int,
                      qualified_aug_data: pd.DataFrame,
                      data_schema: list,
-                     params: SEParams) -> tuple[float, pd.Series]:
+                     params: SEParams,
+                     tag: str = "lasso") -> tuple[float, pd.Series]:
     projected_df = qualified_aug_data[data_schema]
     if len(projected_df.columns) <= 1:
         logger.warning(
@@ -358,7 +359,7 @@ def cross_validation(iter_num: int,
         train_df = projected_df.iloc[train_idx]
         val_df = projected_df.iloc[val_idx]
 
-        model_path = f"{params.sel_eval_model_name}_{iter_num}_{fold}"
+        model_path = f"{params.sel_eval_model_name}_{tag}_{iter_num}_{fold}"
         if os.path.exists(model_path):
             logger.info(f"Loading predictor from {model_path}")
             predictor = TabularPredictor.load(model_path)
@@ -401,6 +402,100 @@ def cross_validation(iter_num: int,
     loss_series = stacked_losses["softmax_loss"]
 
     return current_round_acc, loss_series
+
+
+def residual_selection(qualified_aug_data: pd.DataFrame,
+                       base_schema: list,
+                       prev_selected_features: list,
+                       suggested_candidates: list,
+                       params: SEParams,
+                       model: str = "gbdt") -> list:
+    """
+    Perform residual-based feature selection using cross-validation
+    to compute out-of-fold predicted probabilities.
+    """
+    current_features = base_schema + prev_selected_features
+
+    X = qualified_aug_data[current_features].copy()
+    if params.target in X.columns:
+        X = X.drop(columns=[params.target])
+    y = qualified_aug_data[params.target].copy()
+
+    n_splits = 5
+    kf = KFold(n_splits=n_splits, shuffle=True, random_state=params.random_seed)
+
+    oof_predictions = np.zeros(len(X))
+
+    for train_idx, val_idx in kf.split(X):
+        train_X, val_X = X.iloc[train_idx], X.iloc[val_idx]
+        train_y, val_y = y.iloc[train_idx], y.iloc[val_idx]
+
+        if model == "xgboost":
+            from xgboost import XGBClassifier
+            tree_model = XGBClassifier(
+                n_estimators=100,
+                max_depth=5,
+                learning_rate=0.1,
+                random_state=params.random_seed,
+                n_jobs=-1,
+                use_label_encoder=False,
+                eval_metric='logloss'
+            )
+        elif model == "random_forest":
+            from sklearn.ensemble import RandomForestClassifier
+            tree_model = RandomForestClassifier(
+                n_estimators=100,
+                max_depth=5,
+                random_state=params.random_seed,
+                n_jobs=-1
+            )
+        elif model == "gbdt":
+            from sklearn.ensemble import GradientBoostingClassifier
+            tree_model = GradientBoostingClassifier(
+                n_estimators=100,
+                max_depth=5,
+                learning_rate=0.1,
+                random_state=params.random_seed
+            )
+        else:
+            raise ValueError(f"Unsupported model: {model}. Supported models are: xgboost, random_forest, gbdt")
+
+        tree_model.fit(train_X, train_y)
+        pred_proba = tree_model.predict_proba(val_X)
+
+        if pred_proba.shape[1] == 2:
+            oof_predictions[val_idx] = pred_proba[:, 1]
+        else:
+            oof_predictions[val_idx] = pred_proba[np.arange(len(val_idx)), val_y.values]
+
+    y_numeric = y.astype(float) if y.dtype != 'object' else pd.factorize(y)[0].astype(float)
+    residuals_df = pd.DataFrame({'residual': y_numeric - oof_predictions})
+    residuals_df.index = X.index
+
+    candidates_to_evaluate = [f for f in suggested_candidates if f not in prev_selected_features and f in qualified_aug_data.columns]
+
+    assert candidates_to_evaluate, "No new candidates to evaluate in residual selection."
+
+    best_feature = None
+    best_correlation = -np.inf
+
+    for candidate in candidates_to_evaluate:
+        assert candidate in qualified_aug_data.columns
+
+        candidate_values = qualified_aug_data.loc[residuals_df.index, candidate]
+
+        correlation = residuals_df['residual'].corr(candidate_values)
+
+        if correlation > best_correlation:
+            best_correlation = correlation
+            best_feature = candidate
+
+    if best_feature is not None:
+        logger.info(f"Residual selection selected feature: {best_feature} with correlation: {best_correlation:.4f}")
+        return prev_selected_features + [best_feature]
+    else:
+        logger.warning("No feature selected in residual selection.")
+        return prev_selected_features
 
 
 def lasso_selection(iter_num: int,
