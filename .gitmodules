@@ -10,3 +10,6 @@
 [submodule "third_party/CAAFE"]
 	path = third_party/CAAFE
 	url = git@github.com:noahho/CAAFE.git
+[submodule "third_party/Metam"]
+	path = third_party/Metam
+	url = git@github.com:TheDataStation/Metam.git
