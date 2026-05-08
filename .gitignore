@@ -5,6 +5,7 @@ src/enricher/eval
 exp_report*/
 AutogluonModels
 openfe_ops
+third_party/FeaturePilot
 
 # Byte-compiled / optimized / DLL files
 __pycache__/
