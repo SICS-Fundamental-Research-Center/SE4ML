@@ -1,5 +1,7 @@
 EXP_QUEUE:
-  - test_instacart
+  - test_featurepilot
+  # - test_agg
+  # - test_instacart
   # - test_new_agg
   # - test_expert_agg
   # - test_tmall
@@ -20,6 +22,36 @@ EXP_QUEUE:
 
 
 EXP_POOL:
+  test_featurepilot:
+    DATASET:
+      # - school
+      # - bioresponse
+      - eyemove
+      # - jannis
+      # - miniboone
+      # - InstaCart
+      # - Tmall-full
+    BASELINE:
+      - featurepilot
+    ML_MODEL:
+      - LinearModel
+      - XGBoost
+      - RandomForest
+      - LightGBM
+      - FTTransformer
+      - NeuralNetTorch
+    BASE_SCHEMA:
+      - custom_1
+  test_agg:
+    DATASET:
+      - school
+      # - bioresponse
+    BASELINE:
+      - se_wo_ext
+    ML_MODEL:
+      - LinearModel
+    BASE_SCHEMA:
+      - custom_1
   test_instacart:
     DATASET:
       # - jannis

@@ -11,6 +11,7 @@ from .enricher_feataug import EnricherFeatAug
 from .enricher_ganblr import EnricherGANBLR
 from .enricher_mtr import EnricherMTR
 from .enricher_caafe import EnricherCAAFE
+from .enricher_featurepilot import EnricherFeaturePilot
 from .enricher_se_wo_aggregation import EnricherSEwoAggregation
 from .enricher_se_wo_extraction import EnricherSEwoExtraction
 from .enricher_se_wo_llm import EnricherSEwoLLM

@@ -16,6 +16,7 @@ from enricher import (
     EnricherGANBLR,
     EnricherMTR,
     EnricherCAAFE,
+    EnricherFeaturePilot,
     EnricherSEwoAggregation,
     EnricherSEwoExtraction,
     EnricherSEwoLLM,
@@ -74,6 +75,7 @@ def eval_enrich(config_path: str,
         "ganblr": EnricherGANBLR,
         "mtr": EnricherMTR,
         "caafe": EnricherCAAFE,
+        "featurepilot": EnricherFeaturePilot,
         "se_wo_agg": EnricherSEwoAggregation,
         "se_wo_ext": EnricherSEwoExtraction,
         "se_wo_llm": EnricherSEwoLLM,
@@ -130,7 +132,7 @@ def eval_enrich(config_path: str,
 
                 enricher.report()
             except Exception as e:
-                raise e
+                # raise e
                 exp_records["pre_score"].append("0.0")
                 exp_records["post_score"].append("0.0")
                 exp_records["improvement"].append("0.0")
