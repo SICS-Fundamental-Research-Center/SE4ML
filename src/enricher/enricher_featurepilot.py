@@ -59,7 +59,7 @@ class EnricherFeaturePilot(EnricherBase):
 
         # Execute the command and capture output
         try:
-            print(f"Executing FeatAug with command: {command}")
+            print(f"Executing FeaturePilot with command: {command}")
             result = subprocess.run(
                 command,
                 shell=True,  # Use shell to interpret command string
