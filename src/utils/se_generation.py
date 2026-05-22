@@ -23,14 +23,14 @@ logger = logging.getLogger(__name__)
 
 def sample_data(encoded_base_data_hot: pd.DataFrame, 
                 data_hot: pd.DataFrame,
-                params: SEParams) -> tuple[pd.DataFrame, pd.DataFrame]:
+                params: SEParams) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
     logger.info("Starting data sampling...")
 
     # Integrety checks.
     assert params.target in encoded_base_data_hot.columns, \
         f"Target {params.target} not in data columns."
-    
-    if len(encoded_base_data_hot.columns) <= 1 or not params.enable_error_based_sampling_generation:  
+
+    if len(encoded_base_data_hot.columns) <= 1 or not params.enable_error_based_sampling_generation or params.enable_data_rand_sampling:  
         # The case when the base schema contains only the target column.
         logger.info("Random sampling will be performed.")
         encoded_hot_base_data_sample = None
@@ -47,6 +47,13 @@ def sample_data(encoded_base_data_hot: pd.DataFrame,
         encoded_sampled_full_data = common.binning(encoded_sampled_full_data, params)
 
         return hot_full_data_sample, encoded_hot_base_data_sample, encoded_sampled_full_data
+
+    if not params.enable_data_sampling:
+        logger.info("Data sampling is disabled. Using the entire dataset as the sample.")
+        hot_full_data = data_hot.copy()
+        encoded_full_data = common.encode_categorical(hot_full_data)
+        encoded_full_data = common.binning(encoded_full_data, params)
+        return data_hot, encoded_base_data_hot, encoded_full_data
 
 
     # Train or load the predictor.

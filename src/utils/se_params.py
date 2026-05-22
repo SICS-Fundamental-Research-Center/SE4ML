@@ -26,6 +26,10 @@ class SEParams:
         self.enable_aggregation = self.config.get("ENABLE_AGGREGATION")
         self.enable_llm_aggregation = self.config.get("ENABLE_LLM_AGGREGATION")
         self.enable_expert_aggregation = self.config.get("ENABLE_EXPERT_AGGREGATION")
+        self.enable_generation_phase = self.config.get("ENABLE_GENERATION_PHASE")
+        self.enable_selection_phase = self.config.get("ENABLE_SELECTION_PHASE")
+        self.enable_data_sampling = self.config.get("ENABLE_DATA_SAMPLING")
+        self.enable_data_rand_sampling = self.config.get("ENABLE_DATA_RAND_SAMPLING")
         
         # Dataset parameters.
         self.dataset_name = self.config.get("DATASET")

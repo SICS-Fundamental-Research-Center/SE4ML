@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 
+import datetime
 import os
 import subprocess
 import time
@@ -26,6 +27,10 @@ from enricher import (
     EnricherSEwoSampleGen,
     EnricherSEwoSampleSel,
     EnricherSEwExpertAggregation,
+    EnricherSEwoGenerationPhase,
+    EnricherSEwoSelectionPhase,
+    EnricherSEwoSample,
+    EnricherSERandSample,
 )
 
 
@@ -86,6 +91,10 @@ def eval_enrich(config_path: str,
         "se_wo_sample_gen": EnricherSEwoSampleGen,
         "se_wo_sample_sel": EnricherSEwoSampleSel,
         "se_w_expert_agg": EnricherSEwExpertAggregation,
+        "se_wo_gen_phase": EnricherSEwoGenerationPhase,
+        "se_wo_sel_phase": EnricherSEwoSelectionPhase,
+        "se_wo_sample": EnricherSEwoSample,
+        "se_rand_sample": EnricherSERandSample,
     }
 
     for exp_item, exp_enums in config_enums.items():
@@ -134,17 +143,19 @@ def eval_enrich(config_path: str,
 
                 enricher.report()
             except Exception as e:
-                # raise e
+                raise e
                 exp_records["pre_score"].append("0.0")
                 exp_records["post_score"].append("0.0")
                 exp_records["improvement"].append("0.0")
                 exp_records["time"].append("0.0")
                 exp_records["spec"].append(exp_signature)
     
+
         exp_df = pd.DataFrame(exp_records)
         if not os.path.exists("exp_report"):
             os.makedirs("exp_report")
-        exp_df.to_csv(f"exp_report/{exp_signature}.csv", index=False)
+        timestamp = datetime.datetime.now().strftime("%Y%m%d_%H%M%S")
+        exp_df.to_csv(f"exp_report/{exp_signature}_{timestamp}.csv", index=False)
         logger.info(
             f"Experiment {exp_item} completed. "
             f"Results:\n{exp_df}"

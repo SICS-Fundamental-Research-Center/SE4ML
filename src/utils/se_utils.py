@@ -72,7 +72,7 @@ def generation(data_hot: pd.DataFrame,
         aug_data_hot = data_hot.copy()[base_schema+cand_features]
         aug_data_test = data_test.copy()[base_schema+cand_features]
 
-    if params.enable_aggregation:
+    if params.enable_aggregation and params.enable_generation_phase:
 
         # # 1. Run openfe to generate aggregated features and their operators string.
         # aug_data_hot[cand_features] = common.fillna(aug_data_hot[cand_features])
@@ -157,12 +157,15 @@ def generation(data_hot: pd.DataFrame,
     for k in params.pk:
         if k in base_schema:
             base_features.remove(k)
-    qualified_candidates = se_generation.perfilter(
-        df=encoded_aug_data_hot,
-        base_features=base_features,
-        cand_features=cand_features,
-        params=params
-    )
+    if params.enable_generation_phase:
+        qualified_candidates = se_generation.perfilter(
+            df=encoded_aug_data_hot,
+            base_features=base_features,
+            cand_features=cand_features,
+            params=params
+        )
+    else:
+        qualified_candidates = cand_features
     logger.critical(
         f"Qualified candidates after prefiltering: {qualified_candidates}"
     )
@@ -223,7 +226,11 @@ def selection(encoded_aug_data_hot: pd.DataFrame,
         return encoded_data_hot_aug, encoded_data_test_aug
 
 
-    if len(selection_pool)  < params.selection_budget:
+    if not params.enable_selection_phase:
+        selection_pool = selection_pool[:params.selection_budget]
+
+    assert params.selection_budget
+    if (len(selection_pool) < params.selection_budget) or (not params.enable_generation_phase):
          # Project the selected features onto the hot and test data.
         encoded_data_hot_aug = encoded_aug_data_hot[base_feats + selection_pool]
         encoded_data_test_aug = encoded_aug_data_test[base_feats + selection_pool]
@@ -245,7 +252,6 @@ def selection(encoded_aug_data_hot: pd.DataFrame,
             f"Saved selected features to test data augmentation file: {params.sel_data_test_aug}"
         )
         return encoded_data_hot_aug, encoded_data_test_aug
-
 
     selected_dual_feats = [[[]], [[]]]
     selected_feats, accs = [], []
@@ -298,17 +304,19 @@ def selection(encoded_aug_data_hot: pd.DataFrame,
 
         # 2. Data sampling.
         sampled_set = None
-        if params.enable_error_based_sampling_selection:
+        if not params.enable_data_sampling:
+            sampled_set = encoded_aug_data_hot
+        elif not params.enable_error_based_sampling_selection or params.enable_data_rand_sampling:
             sampled_set = se_selection.sample_data(
                 hot_data=encoded_aug_data_hot,
-                loss_table=loss_table,
+                loss_table=None,
                 iter_num=iter_num,
                 params=params
             )
         else:
             sampled_set = se_selection.sample_data(
                 hot_data=encoded_aug_data_hot,
-                loss_table=None,
+                loss_table=loss_table,
                 iter_num=iter_num,
                 params=params
             )

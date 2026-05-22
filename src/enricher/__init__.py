@@ -21,3 +21,7 @@ from .enricher_se_wo_rf_suggestion import EnricherSEwoRFSuggestion
 from .enricher_se_wo_sample_gen import EnricherSEwoSampleGen
 from .enricher_se_wo_sample_sel import EnricherSEwoSampleSel
 from .enricher_se_w_expert_aggregation import EnricherSEwExpertAggregation
+from .enricher_se_wo_generation_phase import EnricherSEwoGenerationPhase
+from .enricher_se_wo_selection_phase import EnricherSEwoSelectionPhase
+from .enricher_se_wo_sample import EnricherSEwoSample
+from .enricher_se_rand_sample import EnricherSERandSample

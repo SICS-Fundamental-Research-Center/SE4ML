@@ -64,7 +64,13 @@ def chat(prompt: str,
 
     print(f"Using model: {model}")
     response_format = {"type": "text"}
-    if model in ["Qwen3-32B", "Qwen3-235B-A22B"]:
+    if model in [
+        "Qwen3-32B", 
+        "Qwen3-235B-A22B", 
+        "qwen3-max", 
+        "/ssd_data/models/Qwen3.5-4B",
+        "/ssd_data/models/Qwen3.5-35B-A3B-FP8",
+        ]:
         if response_class == "agg_ops":
             response_format = {"type": "json_object"}
         elif response_class == "llm_suggestion":
@@ -72,7 +78,12 @@ def chat(prompt: str,
         else:
             raise ValueError(f"Unsupported response class: {response_class}")
 
-    elif model in ["o4-mini", "/public/llama3-8b-instruct/", "/public/qwen-2-1.5B/"]:
+    elif model in [
+        "o4-mini", 
+        "/public/llama3-8b-instruct/", 
+        "/public/qwen-2-1.5B/", 
+        # "/ssd_data/models/Qwen3.5-4B"
+    ]:
         if response_class == "agg_ops":
             response_format = AggregationResponse
         elif response_class == "llm_suggestion":
@@ -84,13 +95,21 @@ def chat(prompt: str,
 
     client = openai.OpenAI(api_key=api_key, base_url=model_base_url)
 
+    if model in [
+        "/ssd_data/models/Qwen3.5-4B",
+        "/ssd_data/models/Qwen3.5-35B-A3B-FP8",
+    ]:
+        temperature = 0.8
+    else:
+        temperature = 0.0
+
     if type(response_format) is dict:
         return client.chat.completions.create(
             model=model,
             messages=[{"role": "user", "content": prompt}],
             seed=seed,
             extra_body={"enable_thinking": False},
-            temperature=0.0,
+            temperature=temperature,
             response_format=response_format
         )
     elif issubclass(response_format, BaseModel):

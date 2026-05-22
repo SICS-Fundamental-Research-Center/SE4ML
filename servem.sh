@@ -82,16 +82,16 @@ declare -A MODEL_GPU_UTIL
 MODEL_PATHS[qwen3.5-4b]="/ssd_data/models/Qwen3.5-4B"
 MODEL_PORTS[qwen3.5-4b]=8010
 MODEL_GPUS[qwen3.5-4b]=0
-MODEL_MAX_LEN[qwen3.5-4b]=8192
+MODEL_MAX_LEN[qwen3.5-4b]=32768
 MODEL_TP_SIZE[qwen3.5-4b]=1
 MODEL_GPU_UTIL[qwen3.5-4b]=0.9
 
 MODEL_PATHS[qwen3.5-35b-a3b]="/ssd_data/models/Qwen3.5-35B-A3B-FP8"
 MODEL_PORTS[qwen3.5-35b-a3b]=8011
-MODEL_GPUS[qwen3.5-35b-a3b]="0,1"
-MODEL_MAX_LEN[qwen3.5-35b-a3b]=8192
-MODEL_TP_SIZE[qwen3.5-35b-a3b]=2
-MODEL_GPU_UTIL[qwen3.5-35b-a3b]=0.9
+MODEL_GPUS[qwen3.5-35b-a3b]="0,1,2,3"
+MODEL_MAX_LEN[qwen3.5-35b-a3b]=16384
+MODEL_TP_SIZE[qwen3.5-35b-a3b]=4
+MODEL_GPU_UTIL[qwen3.5-35b-a3b]=0.8
 
 
 # Function to list available models
