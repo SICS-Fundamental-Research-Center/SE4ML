@@ -72,7 +72,7 @@ def generation(data_hot: pd.DataFrame,
         aug_data_hot = data_hot.copy()[base_schema+cand_features]
         aug_data_test = data_test.copy()[base_schema+cand_features]
 
-    if params.enable_aggregation and params.enable_generation_phase:
+    if params.enable_aggregation:
 
         # # 1. Run openfe to generate aggregated features and their operators string.
         # aug_data_hot[cand_features] = common.fillna(aug_data_hot[cand_features])
@@ -97,7 +97,7 @@ def generation(data_hot: pd.DataFrame,
 
         # 2. Run LLM to generate aggregated features and their operators string.
         agg_ops = None
-        if params.enable_llm_aggregation:
+        if params.enable_llm_aggregation and params.enable_generation_phase:
             if params.enable_expert_aggregation:
                 # Load the expert aggregation operators.
                 agg_ops_path = os.path.join(params.data_home, "agg_operations.json")
@@ -230,7 +230,7 @@ def selection(encoded_aug_data_hot: pd.DataFrame,
         selection_pool = selection_pool[:params.selection_budget]
 
     assert params.selection_budget
-    if (len(selection_pool) < params.selection_budget) or (not params.enable_generation_phase):
+    if (len(selection_pool) < params.selection_budget) or (not params.enable_selection_phase):
          # Project the selected features onto the hot and test data.
         encoded_data_hot_aug = encoded_aug_data_hot[base_feats + selection_pool]
         encoded_data_test_aug = encoded_aug_data_test[base_feats + selection_pool]
@@ -279,9 +279,11 @@ def selection(encoded_aug_data_hot: pd.DataFrame,
         if acc_lasso > acc_residual:
             acc, loss_series = acc_lasso, loss_series_lasso
             selected_feats.append(selected_dual_feats[0][-1])
+            logger.info("Adopting lasso selection results.")
         else:
             acc, loss_series = acc_residual, loss_series_residual
             selected_feats.append(selected_dual_feats[1][-1])
+            logger.info("Adopting residual selection results.")
 
         # Update acc and loss table.
         accs.append(acc)
@@ -371,9 +373,11 @@ def selection(encoded_aug_data_hot: pd.DataFrame,
     if acc_lasso > acc_residual:
         acc = acc_lasso
         selected_feats.append(selected_dual_feats[0][-1])
+        logger.info("Adopting lasso selection results.")
     else:
         acc = acc_residual
         selected_feats.append(selected_dual_feats[1][-1])
+        logger.info("Adopting residual selection results.")
     accs.append(acc)
     if acc > best_acc:
         best_acc = acc

@@ -189,6 +189,17 @@ def external_feat_extraction(
     ext_feats = sorted(ext_feats)
     base_feats = sorted(base_feats)
 
+    if not params.enable_generation_phase:
+        # Save the extracted features.
+        if not os.path.exists(params.generation_home):
+            os.makedirs(params.generation_home)
+        with open(params.gen_ext_feat_file, "w", encoding="utf-8") as f:
+            json.dump(ext_feats, f)
+
+        logger.critical(f"Extracted {len(ext_feats)} external features from {len(ext_feats)} candidates.")
+
+        return ext_feats
+
     extracted_features = []
     # TODO: configurable?
     num_shuffle = 100
@@ -310,6 +321,9 @@ def enumerate_and_rank_aggregation_operators(
     if llm_provided_ops is not None:
         self_enumerated_ops.extend(llm_provided_ops)
         logger.info(f"Appended {len(llm_provided_ops)} LLM-provided operators")
+
+    if not params.enable_generation_phase:
+        return self_enumerated_ops
 
     # (4) Rank operators by computing entropy reduction
     # Need to apply operators to data first to compute their entropy reduction
