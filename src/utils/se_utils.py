@@ -392,6 +392,8 @@ def selection(encoded_aug_data_hot: pd.DataFrame,
     encoded_data_test_aug = encoded_aug_data_test[base_feats + best_feats]
 
     # Save the selected features
+    if not os.path.exists(params.selection_home):
+        os.makedirs(params.selection_home)
     encoded_data_hot_aug.to_csv(
         params.sel_data_hot_aug, index=False
     )

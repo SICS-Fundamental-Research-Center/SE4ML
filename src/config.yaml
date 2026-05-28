@@ -12,6 +12,10 @@ ENABLE_EXTRACTION: True
 ENABLE_AGGREGATION: True
 ENABLE_LLM_AGGREGATION: True
 ENABLE_EXPERT_AGGREGATION: False
+ENABLE_GENERATION_PHASE: True
+ENABLE_SELECTION_PHASE: True
+ENABLE_DATA_SAMPLING: True
+ENABLE_DATA_RAND_SAMPLING: False
 
 # DATASET
 DATASET: german
@@ -56,6 +60,19 @@ DATASET_POOL:
     BASE_SCHEMA_MODE: custom_1
     BASE_SCHEMA_MODE_POOL:
       custom_1: ["label","meanFixDur","timePrtctg","firstfixDur"]
+  eyemove_anon:
+    DATA_FILE: main.csv
+    META_DATA_FILE: meta.json
+    META_ATTR_FILE: meta_attr.csv
+    TARGET: col_d304ba20
+    AUTOFEAT_BASE_TABLE: table_0_0.csv
+    PK: None
+    QUANTILE_THRESHOLD: 0.1
+    LASSO_MAX_ITER: 1000
+    MAX_LLM_SAMPLE: 50
+    BASE_SCHEMA_MODE: custom_1
+    BASE_SCHEMA_MODE_POOL:
+      custom_1: [col_d304ba20,col_b82cb94e,col_1c7f6da1,col_beddebd3]
   jannis:
     DATA_FILE: main.csv
     META_DATA_FILE: meta.json
@@ -107,16 +124,16 @@ DATASET_POOL:
     DATA_FILE: main.csv
     META_DATA_FILE: meta.json
     META_ATTR_FILE: meta_attr.csv
-    TARGET: col_a2f2ed4f_6
+    TARGET: col_a2f2ed4f
     AUTOFEAT_BASE_TABLE: base.csv
-    PK: col_2193fe17_0
+    PK: col_2193fe17
     QUANTILE_THRESHOLD: 0.1
     LASSO_MAX_ITER: 1000
     MAX_LLM_SAMPLE: 50
     BASE_SCHEMA_MODE: custom_1
     BASE_SCHEMA_MODE_POOL:
-      empty_base: [col_a2f2ed4f_6]
-      custom_1: [col_2193fe17_0,col_f22c3520_1,col_c46f7cf5_2,col_d6516c2f_3,col_754fd917_4,col_8d43daef_5,col_a2f2ed4f_6]
+      empty_base: [col_a2f2ed4f]
+      custom_1: [col_2193fe17,col_f22c3520,col_c46f7cf5,col_d6516c2f,col_754fd917,col_8d43daef,col_a2f2ed4f]
   Tmall-50k:
     DATA_FILE: main.csv
     META_DATA_FILE: meta.json
@@ -190,6 +207,10 @@ LLM_MODEL_POOL:
     API_KEY_ENVIR: BLSC_API_KEY
     BASE_URL: https://llmapi.blsc.cn/v1/
     MODEL_PATH: None
+  qwen3-max:
+    API_KEY_ENVIR: DASHSCOPE_API_KEY
+    BASE_URL: https://dashscope.aliyuncs.com/compatible-mode/v1
+    MODEL_PATH: None
   o4-mini:
     API_KEY_ENVIR: AIHUBMIX_API_KEY
     BASE_URL: "https://aihubmix.com/v1"
@@ -202,6 +223,14 @@ LLM_MODEL_POOL:
     API_KEY_ENVIR: EMPTY
     BASE_URL: "http://192.168.51.10:8000/v1"
     MODEL_PATH: /public/qwen-2-1.5B/
+  qwen3.5-4B:
+    API_KEY_ENVIR: EMPTY
+    BASE_URL: "http://192.168.51.10:8010/v1"
+    MODEL_PATH: /ssd_data/models/Qwen3.5-4B
+  qwen3.5-35B-A3B:
+    API_KEY_ENVIR: EMPTY
+    BASE_URL: "http://192.168.51.10:8011/v1"
+    MODEL_PATH: /ssd_data/models/Qwen3.5-35B-A3B-FP8
 
 
 # TRAINING PARAMETERS
@@ -275,7 +304,7 @@ ENABLE_BINNING_MODELS:
 
 
 MAX_SAMPLE_SIZE: 500
-CMI_SAMPLE_SIZE: 100000
+CMI_SAMPLE_SIZE: 1000
 
 # GENERATION PHASE
 PREFILTERING_EPSILON: 5

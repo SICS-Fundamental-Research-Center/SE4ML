@@ -1,5 +1,21 @@
 EXP_QUEUE:
-  - test_featurepilot
+  # - no_external
+  # - sc_generation
+  # - vary_llm
+  # - gen_vs_sel
+  - test_datasets
+  # - eyemove_vary_k
+  # - bioresponse_vary_epsilon_1
+  # - eyemove_vary_k_8
+  # - bioresponse_vary_epsilon_3
+  # - eyemove_vary_k_10
+  # - bioresponse_vary_epsilon_5
+  # - eyemove_vary_k_12
+  # - bioresponse_vary_epsilon_7
+  # - eyemove_vary_k_14
+  # - bioresponse_vary_epsilon_9
+  # - eyemove_vary_k_16
+  # - sampling
   # - test_agg
   # - test_instacart
   # - test_new_agg
@@ -17,29 +33,306 @@ EXP_QUEUE:
   # - vary_epsilon
   # - vary_k
   # - ablation_study
-  # - vary_llms
 
 
 
 EXP_POOL:
-  test_featurepilot:
+  test_datasets:
     DATASET:
       # - school
       # - bioresponse
-      - eyemove
+      # - eyemove
       # - jannis
-      # - miniboone
+      - miniboone
       # - InstaCart
       # - Tmall-full
     BASELINE:
-      - featurepilot
+      - se
+    ML_MODEL:
+    - LinearModel
+    BASE_SCHEMA:
+      - custom_1
+  sampling:
+    DATASET:
+      # - school
+      # - bioresponse
+      # - eyemove
+      - miniboone
+    BASELINE:
+      - se_wo_sample
+      # - se_rand_sample
     ML_MODEL:
       - LinearModel
-      - XGBoost
-      - RandomForest
-      - LightGBM
-      - FTTransformer
-      - NeuralNetTorch
+    BASE_SCHEMA:
+      - custom_1
+  gen_vs_sel:
+    DATASET:
+      # - school
+      # - bioresponse
+      # - eyemove
+      # - jannis
+      - miniboone
+    BASELINE:
+      # - se_wo_gen_phase
+      - se_wo_sel_phase
+      # - se
+    ML_MODEL:
+      - LinearModel
+      # - XGBoost
+    BASE_SCHEMA:
+      - custom_1
+  vary_llm:
+    DATASET:
+      - school
+      # - bioresponse
+      # - eyemove
+      # - jannis
+      # - miniboone
+    BASELINE:
+      # - se_wo_llm
+      - se
+    ML_MODEL:
+      - LinearModel
+    BASE_SCHEMA:
+      - custom_1
+    # LLM_MODEL:
+    #   - qwen3-max
+  tmp_miniboone:
+    DATASET:
+      - miniboone
+    BASELINE:
+      # - se
+      - se_wo_agg
+    ML_MODEL:
+      - LinearModel
+    BASE_SCHEMA:
+      - custom_1
+  tmp_datasets_no_agg:
+    DATASET:
+      - eyemove
+      - school
+      - bioresponse
+    BASELINE:
+      - se_wo_agg
+    ML_MODEL:
+      - LinearModel
+    BASE_SCHEMA:
+      - custom_1
+  tmp_bioresponse_vary_R_n4:
+    DATASET:
+      - bioresponse
+    BASELINE:
+      - se
+    ML_MODEL:
+      - LinearModel
+    BASE_SCHEMA:
+      - varyR_n4
+  tmp_bioresponse_vary_R_n2:
+    DATASET:
+      - bioresponse
+    BASELINE:
+      - se
+    ML_MODEL:
+      - LinearModel
+    BASE_SCHEMA:
+      - varyR_n2
+  tmp_bioresponse_vary_R_1:
+    DATASET:
+      - bioresponse
+    BASELINE:
+      - se
+    ML_MODEL:
+      - LinearModel
+    BASE_SCHEMA:
+      - varyR_1
+  tmp_bioresponse_vary_R_3:
+    DATASET:
+      - bioresponse
+    BASELINE:
+      - se
+    ML_MODEL:
+      - LinearModel
+    BASE_SCHEMA:
+      - varyR_3
+  
+  jannis_vary_m:
+    DATASET:
+      - jannis
+    BASELINE:
+      - se
+    ML_MODEL:
+      - LinearModel
+    SELECTION_BUDGET:
+      - 3
+      - 5
+      - 7
+      - 9
+  bioresponse_vary_epsilon:
+    DATASET:
+      - bioresponse
+    BASELINE:
+      - se
+    ML_MODEL:
+      - LinearModel
+    PREFILTERING_EPSILON:
+      # - 1
+      # - 3
+      # - 5
+      # - 7
+      # - 9
+  bioresponse_vary_epsilon_1:
+    DATASET:
+      - bioresponse
+    BASELINE:
+      - se
+    ML_MODEL:
+      - LinearModel
+    PREFILTERING_EPSILON:
+      - 1
+  bioresponse_vary_epsilon_3:
+    DATASET:
+      - bioresponse
+    BASELINE:
+      - se
+    ML_MODEL:
+      - LinearModel
+    PREFILTERING_EPSILON:
+      - 3
+  bioresponse_vary_epsilon_5:
+    DATASET:
+      - bioresponse
+    BASELINE:
+      - se
+    ML_MODEL:
+      - LinearModel
+    PREFILTERING_EPSILON:
+      - 5
+  bioresponse_vary_epsilon_7:
+    DATASET:
+      - bioresponse
+    BASELINE:
+      - se
+    ML_MODEL:
+      - LinearModel
+    PREFILTERING_EPSILON:
+      - 7
+  bioresponse_vary_epsilon_9:
+    DATASET:
+      - bioresponse
+    BASELINE:
+      - se
+    ML_MODEL:
+      - LinearModel
+    PREFILTERING_EPSILON:
+      - 9
+  eyemove_vary_k:
+    DATASET:
+      - eyemove
+    BASELINE:
+      - se
+    ML_MODEL:
+      - LinearModel
+    RANDOM_FOREST_SUGGESTION_BUDGET:
+      - 8
+      # - 10
+      # - 12
+      # - 14
+      # - 16
+  eyemove_vary_k_8:
+    DATASET:
+      - eyemove
+    BASELINE:
+      - se
+    ML_MODEL:
+      - LinearModel
+    RANDOM_FOREST_SUGGESTION_BUDGET:
+      - 8
+  eyemove_vary_k_10:
+    DATASET:
+      - eyemove
+    BASELINE:
+      - se
+    ML_MODEL:
+      - LinearModel
+    RANDOM_FOREST_SUGGESTION_BUDGET:
+      - 10
+  eyemove_vary_k_12:
+    DATASET:
+      - eyemove
+    BASELINE:
+      - se
+    ML_MODEL:
+      - LinearModel
+    RANDOM_FOREST_SUGGESTION_BUDGET:
+      - 12
+  eyemove_vary_k_14:
+    DATASET:
+      - eyemove
+    BASELINE:
+      - se
+    ML_MODEL:
+      - LinearModel
+    RANDOM_FOREST_SUGGESTION_BUDGET:
+      - 14
+  eyemove_vary_k_16:
+    DATASET:
+      - eyemove
+    BASELINE:
+      - se
+    ML_MODEL:
+      - LinearModel
+    RANDOM_FOREST_SUGGESTION_BUDGET:
+      - 16
+  bioresponse_vary_R:
+    DATASET:
+      - bioresponse
+    BASELINE:
+      - se
+    ML_MODEL:
+      - LinearModel
+    BASE_SCHEMA:
+      - varyR_n4
+      - varyR_n2
+      - custom_1
+      - varyR_1
+      - varyR_3
+  sc_generation:
+    DATASET:
+      # - school
+      # - bioresponse
+      # - eyemove
+      - miniboone
+    BASELINE:
+      # - se_wo_agg
+      # - se_wo_ext
+      - se
+    BASE_SCHEMA:
+      - custom_1
+  no_external:
+    DATASET:
+      # - school
+      # - bioresponse
+      # - eyemove
+      # - jannis
+      - miniboone
+    BASELINE:
+      - se_wo_ext
+  anonymous:
+    DATASET:
+      - school
+      - school_anon
+    BASELINE:
+      - se
+    
+    
+
+  debug:
+    DATASET:
+      - eyemove
+    BASELINE:
+      - se
+    ML_MODEL:
+      - LinearModel
     BASE_SCHEMA:
       - custom_1
   test_agg:
@@ -129,8 +422,9 @@ EXP_POOL:
       - FTTransformer
   test_anon:
     DATASET:
-      - school
-      - school_anon
+      # - school
+      # - school_anon
+      - eyemove_anon
     BASELINE:
       - se
     ML_MODEL:

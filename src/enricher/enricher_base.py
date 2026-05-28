@@ -96,19 +96,6 @@ class EnricherBase:
         self.data.reset_index(drop=True, inplace=True)
         self.data[self.target] = self.data[self.target].astype("category")
 
-        # Inject noises to non-base columns.
-        # noise_ratio = 0.1
-        # ext_feat_ratio = 0.5
-        # non_base_columns = [col for col in self.data.columns if col not in self.base_schema]
-        # for col in non_base_columns:
-        #     if np.random.random() >= ext_feat_ratio:
-        #         continue
-        #     mask = np.random.random(len(self.data)) < noise_ratio
-        #     if pd.api.types.is_numeric_dtype(self.data[col]):
-        #         self.data.loc[mask, col] = 0
-        #     else:
-        #         self.data.loc[mask, col] = "0"
-
     def data_init(self) -> None:
         self.data_preprocess()
 
@@ -116,6 +103,20 @@ class EnricherBase:
         self.data_hot, self.data_test = train_test_split(
             self.data, test_size=self.test_ratio, random_state=self.random_seed
         )
+
+        # # Inject noises to the training data.
+        # noise_ratio = 0.2
+        # ext_feat_ratio = 0.5
+        # non_base_columns = [col for col in self.data_hot.columns if col not in self.base_schema]
+        # for col in non_base_columns:
+        #     if np.random.random() >= ext_feat_ratio:
+        #         continue
+        #     mask = np.random.random(len(self.data_hot)) < noise_ratio
+        #     if pd.api.types.is_numeric_dtype(self.data_hot[col]):
+        #         self.data_hot.loc[mask, col] = 0
+        #     else:
+        #         self.data_hot.loc[mask, col] = "0"
+
 
         self.data_hot.reset_index(drop=True, inplace=True)
         self.data_test.reset_index(drop=True, inplace=True)
