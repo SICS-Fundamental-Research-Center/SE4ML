@@ -2,6 +2,7 @@
 RANDOM_SEED: 42
 BASELINE: se
 ENABLE_HPO: True
+TRAIN_SUBSAMPLE: 1.0 # R4.O2 knob: train-relation subsample ratio; <1.0 shrinks data_hot only (seeded); 1.0 = off
 
 # ABLATION STUDY
 ENABLE_ERROR_BASED_SAMPLING_GENERATION: True
@@ -139,7 +140,7 @@ DATASET_POOL:
     META_DATA_FILE: meta.json
     META_ATTR_FILE: meta_attr.csv
     TARGET: label
-    AUTOFEAT_BASE_TABLE: train_foramt1.csv
+    AUTOFEAT_BASE_TABLE: train_format1.csv
     PK: None
     QUANTILE_THRESHOLD: 0.1
     LASSO_MAX_ITER: 1000
@@ -154,7 +155,7 @@ DATASET_POOL:
     META_DATA_FILE: meta.json
     META_ATTR_FILE: meta_attr.csv
     TARGET: label
-    AUTOFEAT_BASE_TABLE: train_foramt1.csv
+    AUTOFEAT_BASE_TABLE: train_format1.csv
     PK: None
     QUANTILE_THRESHOLD: 0.1
     LASSO_MAX_ITER: 1000
