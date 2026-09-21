@@ -11,7 +11,8 @@ import itertools
 from enricher import (
     EnricherZero,
     EnricherSE, 
-    EnricherOpenFE, 
+    EnricherOpenFE,
+    EnricherAutofeatPip,
     EnricherRaft,
     EnricherFeatAug,
     EnricherGANBLR,
@@ -75,6 +76,7 @@ def eval_enrich(config_path: str,
     model_dict = {
         "zero": EnricherZero,
         "openfe": EnricherOpenFE,
+        "autofeat_pip": EnricherAutofeatPip,
         "se": EnricherSE,
         "raft": EnricherRaft,
         "feataug": EnricherFeatAug,
