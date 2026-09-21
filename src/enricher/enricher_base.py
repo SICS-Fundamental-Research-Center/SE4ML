@@ -104,6 +104,12 @@ class EnricherBase:
             self.data, test_size=self.test_ratio, random_state=self.random_seed
         )
 
+        # R4.O2 knob: subsample the train relation only (test untouched); seeded.
+        if self.config.get("TRAIN_SUBSAMPLE", 1.0) < 1.0:
+            self.data_hot = self.data_hot.sample(
+                frac=self.config["TRAIN_SUBSAMPLE"], random_state=self.random_seed
+            )
+
         # # Inject noises to the training data.
         # noise_ratio = 0.2
         # ext_feat_ratio = 0.5
