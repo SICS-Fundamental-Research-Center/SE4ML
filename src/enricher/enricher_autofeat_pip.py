@@ -2,6 +2,7 @@
 
 import logging
 import time
+import pandas as pd
 from .enricher_base import EnricherBase
 from autofeat import AutoFeatClassifier
 
@@ -55,17 +56,39 @@ class EnricherAutofeatPip(EnricherBase):
         test_x = self.data_test.drop(columns=[self.target])
         test_y = self.data_test[self.target]
 
+        # autofeat 2.1.3 fits raw numeric arrays: school's base schema carries an object
+        # key column (DBN, e.g. '06M115') -> ValueError in pandas astype(float) (observed
+        # 2026-10-06, ic04; first pip-autofeat exposure to a non-numeric schema). Encode
+        # object columns for the INTERNAL fit/transform only, then splice the new feature
+        # columns back onto the ORIGINAL frames — aug-frame contract unchanged (base
+        # schema verbatim, strings included, + appended features), same treatment as the
+        # feataug port. Encoder is fit on train+test jointly: transform(test) cannot hit
+        # unseen labels.
+        from sklearn.preprocessing import LabelEncoder
+
+        obj_cols = [c for c in train_x.columns if train_x[c].dtype == object]
+        if obj_cols:
+            train_x_enc, test_x_enc = train_x.copy(), test_x.copy()
+            for c in obj_cols:
+                le = LabelEncoder().fit(
+                    pd.concat([train_x[c], test_x[c]], ignore_index=True).astype(str))
+                train_x_enc[c] = le.transform(train_x[c].astype(str))
+                test_x_enc[c] = le.transform(test_x[c].astype(str))
+            logger.info(f"AutoFeat: label-encoded {len(obj_cols)} object base column(s) (internal only)")
+        else:
+            train_x_enc, test_x_enc = train_x, test_x
+
         logger.info(f"{'='*70}")
         logger.info(f"AutoFeat: fitting on {len(train_x)} rows x {len(train_x.columns)} base features")
         start = time.perf_counter()
 
         # fit_transform = fit, and directly returns the train frame with autofeat's
         # selected new features appended; the test frame is only ever transformed.
-        hot_aug = self.af.fit_transform(train_x, train_y)
+        hot_aug = self.af.fit_transform(train_x_enc, train_y)
         wall_time = time.perf_counter() - start
-        test_aug = self.af.transform(test_x)
+        test_aug = self.af.transform(test_x_enc)
 
-        new_features = [c for c in hot_aug.columns if c not in train_x.columns]
+        new_features = [c for c in hot_aug.columns if c not in train_x_enc.columns]
         logger.info(f"{'='*70}")
         logger.info(
             f"AutoFeat: kept {len(new_features)} new features "
@@ -76,10 +99,15 @@ class EnricherAutofeatPip(EnricherBase):
         for i, feature in enumerate(new_features, 1):
             logger.info(f"Feature {i}: {feature}")
 
-        # Re-attach the (never re-split) target column; both aug frames carry
-        # identical columns since transform() is column-order deterministic.
-        self.data_hot_aug = hot_aug.copy()
-        self.data_test_aug = test_aug.copy()
+        # Splice the new feature columns onto the ORIGINAL frames (row order is
+        # preserved by fit_transform/transform) and re-attach the (never re-split)
+        # target column; both aug frames carry identical columns since transform()
+        # is column-order deterministic. The encoded-originals part of hot_aug/test_aug
+        # is discarded — the base schema stays verbatim.
+        self.data_hot_aug = train_x.copy()
+        self.data_test_aug = test_x.copy()
+        self.data_hot_aug[new_features] = hot_aug[new_features].to_numpy()
+        self.data_test_aug[new_features] = test_aug[new_features].to_numpy()
         self.data_hot_aug[self.target] = train_y.to_numpy()
         self.data_test_aug[self.target] = test_y.to_numpy()
 

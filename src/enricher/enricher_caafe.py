@@ -92,8 +92,12 @@ class EnricherCAAFE(EnricherBase):
                 random_state=self.random_seed
             )
 
-            # Determine model name from config - use the full model name that works
-            llm_model = self.config.get("LLM_MODEL", "Qwen3-235B-A22B") + "-Instruct-2507"
+            # Determine model name from config - use the full model name that works.
+            # The -Instruct-2507 suffix is a BLSC/Qwen-serving requirement; other
+            # providers (PIOD iod/DeepSeek-V4-Flash) take the model id verbatim.
+            llm_model = self.config.get("LLM_MODEL", "Qwen3-235B-A22B")
+            if "Qwen" in llm_model:
+                llm_model += "-Instruct-2507"
 
             caafe_clf = CAAFEClassifier(
                 base_classifier=base_clf,
