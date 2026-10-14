@@ -8,7 +8,9 @@ import sys
 import time
 from pathlib import Path
 
+import numpy as np
 import pandas as pd
+from sklearn.model_selection import train_test_split
 
 from .enricher_base import EnricherBase
 
@@ -196,12 +198,25 @@ class EnricherAutofeat(EnricherBase):
         assert len(repo_base) == len(self.data), \
             f"repo base not row-aligned with main.csv: {len(repo_base)} vs {len(self.data)}"
 
-        # split frames keep original row positions -> row-aligned selection
-        # (TRAIN_SUBSAMPLE is already reflected in data_hot)
+        # data_init reset_index()s the split frames -> their indices are NOT
+        # original positions. Recompute the protocol rows on the shared
+        # positional space (same seeds => same partition/subsample as data_init;
+        # equivalence-checked). Selecting by data_hot.index here would silently
+        # take the FIRST rows of repo_base (sorted by target on jannis ->
+        # single-class base, autotda KeyError downstream).
+        idx = np.arange(len(self.data))
+        tr, te = train_test_split(idx, test_size=self.test_ratio,
+                                  random_state=self.random_seed)
+        if self.config.get("TRAIN_SUBSAMPLE", 1.0) < 1.0:
+            tr = pd.Series(tr).sample(frac=self.config["TRAIN_SUBSAMPLE"],
+                                      random_state=self.random_seed).to_numpy()
+        assert len(tr) == len(self.data_hot) and len(te) == len(self.data_test), \
+            "recomputed split disagrees with data_init"
+
         fk = [k for k in cfg["fk_cols"] if k not in self.base_schema]
         cols = list(self.base_schema) + fk
-        learn = repo_base.iloc[self.data_hot.index.to_numpy()][cols].reset_index(drop=True)
-        test = repo_base.iloc[self.data_test.index.to_numpy()][cols].reset_index(drop=True)
+        learn = repo_base.iloc[np.sort(tr)][cols].reset_index(drop=True)
+        test = repo_base.iloc[np.sort(te)][cols].reset_index(drop=True)
 
         scratch = os.path.join(self.data_home, "autofeat_scratch")
         if os.path.exists(scratch):
