@@ -218,33 +218,65 @@ class EnricherAutofeat(EnricherBase):
         learn = repo_base.iloc[np.sort(tr)][cols].reset_index(drop=True)
         test = repo_base.iloc[np.sort(te)][cols].reset_index(drop=True)
 
-        scratch = os.path.join(self.data_home, "autofeat_scratch")
-        if os.path.exists(scratch):
-            shutil.rmtree(scratch)  # per-run isolation (weights cache name is data-independent)
-        os.makedirs(scratch)
+        cache_dir = os.path.join(self.data_home, "autofeat_cache")
+        cache_hot = os.path.join(cache_dir, "train.feather")
+        cache_test = os.path.join(cache_dir, "test.feather")
+        if os.path.exists(cache_hot) and os.path.exists(cache_test):
+            feats_hot = pd.read_feather(cache_hot)
+            feats_test = pd.read_feather(cache_test)
+            assert list(feats_hot.columns) == list(feats_test.columns), \
+                "autofeat cache train/test feature mismatch"
+            logger.info(f"[autofeat] cache hit {cache_dir}: "
+                        f"{feats_hot.shape[1]} cached features")
+            self.af_diagnostics = {
+                "eval_basis": "authors-faithful repo base (base_schema+fk), harness macro-F1",
+                "n_features_full": feats_hot.shape[1],
+                "cache": "hit",
+            }
+        else:
+            scratch = os.path.join(self.data_home, "autofeat_scratch")
+            if os.path.exists(scratch):
+                shutil.rmtree(scratch)  # per-run isolation (weights cache name is data-independent)
+            os.makedirs(scratch)
 
-        base_rel = stage_repository(learn, cfg, scratch)
-        best = tda_augment(scratch, cfg, base_rel)
+            base_rel = stage_repository(learn, cfg, scratch)
+            best = tda_augment(scratch, cfg, base_rel)
 
-        feats_hot, rename = materialize_features(
-            scratch, cfg, base_rel, best.tree, learn)
-        feats_test, rename2 = materialize_features(
-            scratch, cfg, base_rel, best.tree, test)
-        assert list(rename) == list(rename2), "train/test feature mismatch"
+            feats_hot, rename = materialize_features(
+                scratch, cfg, base_rel, best.tree, learn)
+            feats_test, rename2 = materialize_features(
+                scratch, cfg, base_rel, best.tree, test)
+            assert list(rename) == list(rename2), "train/test feature mismatch"
+
+            os.makedirs(cache_dir, exist_ok=True)
+            feats_hot.reset_index(drop=True).to_feather(cache_hot)
+            feats_test.reset_index(drop=True).to_feather(cache_test)
+            logger.info(f"[autofeat] cached {feats_hot.shape[1]} features "
+                        f"to {cache_dir}")
+            self.af_diagnostics = {
+                "eval_basis": "authors-faithful repo base (base_schema+fk), harness macro-F1",
+                "internal_accuracy": best.accuracy,  # TDA-internal diagnostic, NOT protocol F1
+                "n_features_full": len(rename),
+                "n_joins": len(best.tree.joins),
+                "cache": "generated",
+            }
+
+        assert len(feats_hot) == len(learn) and len(feats_test) == len(test), \
+            f"autofeat features misaligned with split: {len(feats_hot)}/{len(learn)} train, " \
+            f"{len(feats_test)}/{len(test)} test"
+
+        feats_hot = feats_hot.iloc[:, :self.selection_budget]
+        feats_test = feats_test.iloc[:, :self.selection_budget]
 
         self.data_hot_aug = pd.concat(
-            [learn.drop(columns=fk), feats_hot], axis=1)
+            [learn.drop(columns=fk), feats_hot.reset_index(drop=True)], axis=1)
         self.data_test_aug = pd.concat(
-            [test.drop(columns=fk), feats_test], axis=1)
+            [test.drop(columns=fk), feats_test.reset_index(drop=True)], axis=1)
         assert len(self.data_hot_aug) == len(self.data_hot), "train row count changed"
         assert len(self.data_test_aug) == len(self.data_test), "test row count changed"
 
-        self.af_diagnostics = {
-            "eval_basis": "authors-faithful repo base (base_schema+fk), harness macro-F1",
-            "internal_accuracy": best.accuracy,  # TDA-internal diagnostic, NOT protocol F1
-            "n_features": len(rename),
-            "features": list(rename.values()),
-            "n_joins": len(best.tree.joins),
-        }
-        logger.info(f"[autofeat] enrich done: {self.af_diagnostics['n_features']} "
-                    f"new features, internal_acc={best.accuracy:.4f} (diagnostic)")
+        self.af_diagnostics["n_features"] = feats_hot.shape[1]
+        self.af_diagnostics["features"] = list(feats_hot.columns)
+        logger.info(f"[autofeat] enrich done: {self.af_diagnostics['n_features']} of "
+                    f"{self.af_diagnostics['n_features_full']} cached features used "
+                    f"(budget={self.selection_budget})")

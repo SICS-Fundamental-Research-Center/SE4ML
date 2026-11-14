@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 
 import logging
+import os
 import time
 import pandas as pd
 from .enricher_base import EnricherBase
@@ -29,12 +30,12 @@ class EnricherAutofeatPip(EnricherBase):
     def __init__(self, config: str) -> None:
         super().__init__(config=config)
 
-        # autofeat 2.1.3 defaults, except n_jobs pinned to 1 (CPU, matches openfe) and
-        # verbose=1 for probe observability.
+        self.af_n_jobs = int(os.environ.get("AUTOFEAT_PIP_N_JOBS", "1"))
+        self.af_featsel_runs = int(os.environ.get("AUTOFEAT_PIP_FEATSEL_RUNS", "5"))
         self.af = AutoFeatClassifier(
             feateng_steps=2,
-            featsel_runs=5,
-            n_jobs=1,
+            featsel_runs=self.af_featsel_runs,
+            n_jobs=self.af_n_jobs,
             verbose=1,
         )
 
@@ -56,14 +57,46 @@ class EnricherAutofeatPip(EnricherBase):
         test_x = self.data_test.drop(columns=[self.target])
         test_y = self.data_test[self.target]
 
-        # autofeat 2.1.3 fits raw numeric arrays: school's base schema carries an object
-        # key column (DBN, e.g. '06M115') -> ValueError in pandas astype(float) (observed
-        # 2026-10-06, ic04; first pip-autofeat exposure to a non-numeric schema). Encode
-        # object columns for the INTERNAL fit/transform only, then splice the new feature
-        # columns back onto the ORIGINAL frames — aug-frame contract unchanged (base
-        # schema verbatim, strings included, + appended features), same treatment as the
-        # feataug port. Encoder is fit on train+test jointly: transform(test) cannot hit
-        # unseen labels.
+        use_cache = os.environ.get("AUTOFEAT_PIP_CACHE") == "1"
+        use_budget = use_cache and os.environ.get("AUTOFEAT_PIP_BUDGET") == "1"
+
+        if (self.af_n_jobs, self.af_featsel_runs) == (1, 5):
+            cache_dir = os.path.join(self.data_home, "autofeat_pip_cache")
+        else:
+            cache_dir = os.path.join(self.data_home, "autofeat_pip_cache",
+                                     f"nj{self.af_n_jobs}_fr{self.af_featsel_runs}")
+        cache_hot = os.path.join(cache_dir, "train.feather")
+        cache_test = os.path.join(cache_dir, "test.feather")
+
+        if use_cache and os.path.exists(cache_hot) and os.path.exists(cache_test):
+            feats_hot = pd.read_feather(cache_hot)
+            feats_test = pd.read_feather(cache_test)
+            assert list(feats_hot.columns) == list(feats_test.columns), \
+                "autofeat_pip cache train/test feature mismatch"
+            assert len(feats_hot) == len(train_x) and len(feats_test) == len(test_x), \
+                (f"autofeat_pip cache misaligned with split: {len(feats_hot)}/{len(train_x)} "
+                 f"train, {len(feats_test)}/{len(test_x)} test")
+            logger.info(f"AutoFeat: cache hit {cache_dir}: {feats_hot.shape[1]} cached features")
+            n_full = feats_hot.shape[1]
+            if use_budget and n_full > self.selection_budget:
+                feats_hot = feats_hot.iloc[:, :self.selection_budget]
+                feats_test = feats_test.iloc[:, :self.selection_budget]
+                logger.info(f"AutoFeat: budget truncation kept first {self.selection_budget} "
+                            f"of {n_full} (selection order)")
+            new_features = list(feats_hot.columns)
+            self.data_hot_aug = train_x.copy()
+            self.data_test_aug = test_x.copy()
+            self.data_hot_aug[new_features] = feats_hot.to_numpy()
+            self.data_test_aug[new_features] = feats_test.to_numpy()
+            self.data_hot_aug[self.target] = train_y.to_numpy()
+            self.data_test_aug[self.target] = test_y.to_numpy()
+            assert list(self.data_hot_aug.columns) == list(self.data_test_aug.columns), \
+                "AutoFeat produced mismatched columns between data_hot_aug and data_test_aug."
+            assert len(self.data_hot_aug) == len(self.data_hot), "AutoFeat changed the train row count."
+            assert len(self.data_test_aug) == len(self.data_test), "AutoFeat changed the test row count."
+            return
+
+        
         from sklearn.preprocessing import LabelEncoder
 
         obj_cols = [c for c in train_x.columns if train_x[c].dtype == object]
@@ -98,6 +131,23 @@ class EnricherAutofeatPip(EnricherBase):
         logger.info(f"AutoFeat: feature engineering + selection wall time: {wall_time:.2f}s")
         for i, feature in enumerate(new_features, 1):
             logger.info(f"Feature {i}: {feature}")
+
+        if use_cache:
+            # Atomic write: each frame lands via tmp+rename, and the cache only ever
+            # appears complete — a failed/aborted generation must not leave a half
+            # cache behind (the P3 gate retries on a clean slate).
+            os.makedirs(cache_dir, exist_ok=True)
+            tmp_hot, tmp_test = cache_hot + ".tmp", cache_test + ".tmp"
+            hot_aug[new_features].reset_index(drop=True).to_feather(tmp_hot)
+            test_aug[new_features].reset_index(drop=True).to_feather(tmp_test)
+            os.replace(tmp_hot, cache_hot)
+            os.replace(tmp_test, cache_test)
+            logger.info(f"AutoFeat: cached {len(new_features)} kept features "
+                        f"(train+test, selection order) to {cache_dir}")
+        if use_budget:
+            new_features = new_features[:self.selection_budget]
+            logger.info(f"AutoFeat: budget truncation kept first {self.selection_budget} "
+                        f"(selection order)")
 
         # Splice the new feature columns onto the ORIGINAL frames (row order is
         # preserved by fit_transform/transform) and re-attach the (never re-split)
