@@ -37,21 +37,30 @@ The source files and the full-version paper are organized as follows:
 ├── src
 │   ├── config.yaml
 │   ├── enricher
+│   │   ├── enricher_autofeat.py
+│   │   ├── enricher_autofeat_pip.py
 │   │   ├── enricher_base.py
 │   │   ├── enricher_caafe.py
 │   │   ├── enricher_feataug.py
+│   │   ├── enricher_featurepilot.py
 │   │   ├── enricher_ganblr.py
+│   │   ├── enricher_metam.py
 │   │   ├── enricher_mtr.py
 │   │   ├── enricher_openfe.py
 │   │   ├── enricher_raft.py
 │   │   ├── enricher_se.py
+│   │   ├── enricher_se_rand_sample.py
+│   │   ├── enricher_se_w_expert_aggregation.py
 │   │   ├── enricher_se_wo_aggregation.py
 │   │   ├── enricher_se_wo_extraction.py
-│   │   ├── enricher_se_wo_llm_suggestion.py
+│   │   ├── enricher_se_wo_generation_phase.py
 │   │   ├── enricher_se_wo_llm.py
+│   │   ├── enricher_se_wo_llm_suggestion.py
 │   │   ├── enricher_se_wo_rf_suggestion.py
+│   │   ├── enricher_se_wo_sample.py
 │   │   ├── enricher_se_wo_sample_gen.py
 │   │   ├── enricher_se_wo_sample_sel.py
+│   │   ├── enricher_se_wo_selection_phase.py
 │   │   ├── enricher_zero.py
 │   │   ├── eval_autofeat.py
 │   │   └── __init__.py
@@ -59,9 +68,12 @@ The source files and the full-version paper are organized as follows:
 │   ├── main.py
 │   └── utils
 │       ├── common.py
+│       ├── entropy_estimation.py
 │       ├── exp_utils.py
 │       ├── __init__.py
+│       ├── openfe_utils.py
 │       ├── prompts.py
+│       ├── se_aggregation.py
 │       ├── se_generation.py
 │       ├── se_params.py
 │       ├── se_selection.py
@@ -69,8 +81,11 @@ The source files and the full-version paper are organized as follows:
 ├── third_party
 │   ├── CAAFE
 │   │   └── ...
-│   ├── MTR
 │   ├── FeatAug
+│   │   └── ...
+│   ├── FeaturePilot
+│   │   └── ...
+│   ├── Metam
 │   │   └── ...
 │   ├── MTR
 │   │   └── ...
@@ -104,16 +119,19 @@ conda env create -f se4ml.yml
 
 To support baseline comparisons, several third-party components are included:
 
-- `FeatAug`, `MTR`, and `RAFT` can be initialized with:
+- `FeatAug`, `MTR`, `RAFT`, `CAAFE`, and `Metam` can be initialized with:
   ```bash
   git submodule init
   git submodule update
   ```
   These baselines should be configured following their own `README.md`s.
-- `AutoFeat` and `OpenFE` can be installed after setting up the conda environment.
+- `FeaturePilot` is not a git submodule; place it under `third_party/FeaturePilot` with its generated artifacts in `dataset/se/`.
+- `AutoFeat` (ICDE'24) runs from the prepared `data/autofeat/` repositories; select it with `BASELINE: autofeat`.
+- `autofeat` (pip) can be installed after setting up the environment with `pip install autofeat`; select it with `BASELINE: autofeat_pip`. Optional env vars: `AUTOFEAT_PIP_N_JOBS` and `AUTOFEAT_PIP_FEATSEL_RUNS` (defaults 1/5).
+- `OpenFE` can be installed after setting up the environment.
 - `GANBLR` is implemented in src/enricher/enricher_ganblr.py.
 
-**Remark**: Unlike other baselines that inherit from the shared base class enricher_base.py, AutoFeat is evaluated separately using `eval_autofeat.py`. This allows us to reuse its original evaluation method for more faithful reproduction of its results.
+**Remark**: All baselines, including both AutoFeat variants, inherit from the shared base class `enricher_base.py` and run under the shared evaluation harness. `eval_autofeat.py` is retained for the standalone evaluation of `AutoFeat` (ICDE'24) used in the original submission.
 
 
 ### 1.4 Configure the experiment.
